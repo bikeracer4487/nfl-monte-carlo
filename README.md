@@ -5,7 +5,7 @@ A modern desktop application that uses Monte Carlo simulations to estimate NFL t
 ## Architecture
 
 This application uses a hybrid architecture:
-- **Backend**: Python (FastAPI) for heavy computation, data management, and Monte Carlo simulations (NumPy/Numba).
+- **Backend**: Python (FastAPI) for heavy computation, data management, and Monte Carlo simulations (NumPy).
 - **Frontend**: Electron + React + TypeScript for a modern, responsive user interface.
 
 ## Project Status
@@ -26,7 +26,7 @@ This application uses a hybrid architecture:
 ## Quick Start
 
 ### Prerequisites
-- Node.js (v18+)
+- Node.js (v20.19+ or v22.12+, required by Vite 7)
 - Python (v3.11+)
 
 ### 1. Setup Backend
@@ -63,8 +63,26 @@ This single command will:
 3. Launch the Electron application
 
 **Troubleshooting:**
-- If you see port errors (e.g., `[winerror 10048]`), ensure no other instances of the backend are running.
-- The backend logs will appear in the Electron console window.
+- The backend always listens on port 8000. If you see port errors (e.g., `[winerror 10048]`), ensure no other instances of the backend are running.
+- The backend logs appear in the terminal where you ran `npm start`, prefixed with `[backend]`.
+- If no `venv/` or `.venv/` exists in the project root, the app falls back to the system `python3` (`python` on Windows), which may be missing the dependencies.
+
+## Data
+
+- Schedules and scores come from ESPN's public API. No API key is required.
+- The app currently loads the **2025** season.
+- In development, data is cached in `backend/data/` and fetched only when the cache is missing. To pull in newer results, delete `backend/data/schedule_2025.json` and restart the app.
+- Manual overrides are saved to `backend/data/user_overrides.json` and can be cleared from the Schedule page.
+
+## Running Tests
+
+```bash
+pip install -r backend/requirements-dev.txt
+cd backend
+pytest -m "not api"   # omit the marker filter to include tests that call the live ESPN API
+```
+
+Run `pytest` from `backend/`, not the project root.
 
 ## Project Structure
 
@@ -83,6 +101,7 @@ nfl-monte-carlo/
 
 ## Documentation
 
-- [API Setup Guide](docs/API_SETUP.md) - How to get API keys
+- [API Setup Guide](docs/API_SETUP.md) - ESPN data sources and optional environment variables (no API keys needed)
 - [Development Guide](docs/DEVELOPMENT.md) - Development workflow
+- [Building Executables](docs/BUILD_EXECUTABLES.md) - Packaging the app for Windows and macOS
 - [Project Plan](PROJECT_PLAN.md) - Complete implementation plan

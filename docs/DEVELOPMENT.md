@@ -11,6 +11,8 @@ cd nfl-monte-carlo
 
 ### 2. Create virtual environment
 
+Create it in the **project root**, not inside `backend/`. Electron looks for `venv/` or `.venv/` there when it launches the backend.
+
 ```bash
 # From project root:
 python -m venv venv
@@ -20,86 +22,119 @@ source venv/bin/activate  # On Windows: venv\Scripts\activate
 ### 3. Install dependencies
 
 ```bash
-pip install -r backend/requirements.txt
-# Optional: install dev dependencies
-# pip install -r backend/requirements-dev.txt
+# Backend, including test and lint tools (pulls in requirements.txt)
+pip install -r backend/requirements-dev.txt
+
+# Frontend
+cd frontend
+npm install
 ```
+
+`backend/requirements.txt` alone is enough to run the app, but not the tests.
 
 ### 4. Configure environment (optional)
 
-Create a `.env` if you want to override defaults such as `LOG_LEVEL` or `CACHE_DIRECTORY`. The application no longer requires any third-party API keys.
+No API keys are required. A `.env` file in the project root can set `CACHE_DIRECTORY`, but only when you run the backend on its own: Electron always sets `CACHE_DIRECTORY` to `backend/data/` itself.
 
-### 5. Run tests
+### 5. Run the app
 
 ```bash
-pytest
+cd frontend
+npm start
+```
+
+This starts the Vite dev server, launches Electron, and Electron spawns the Python backend on port 8000.
+
+To run the backend on its own:
+
+```bash
+cd backend
+uvicorn server:app --reload --app-dir api
+```
+
+`uvicorn api.server:app` does not work, because `server.py` imports its sibling `simulation_jobs` as a top-level module.
+
+### 6. Run tests
+
+```bash
+cd backend
+pytest -m "not api"
 ```
 
 ## Project Structure
 
 ```
 nfl-monte-carlo/
-├── src/
-│   ├── data/           # Data layer (API, caching, models)
-│   ├── utils/          # Utilities (logging, config)
-│   ├── gui/            # GUI (Phase 4+)
-│   └── simulation/     # Monte Carlo simulation (Phase 2+)
-├── tests/              # Test suite
-├── data/               # Cache directory
-├── docs/               # Documentation
-└── resources/          # Logos, fonts, styles (Phase 6+)
+├── backend/
+│   ├── api/                # FastAPI server (server.py) and simulation jobs
+│   ├── src/
+│   │   ├── data/           # ESPN API client, caching, models
+│   │   ├── simulation/     # Monte Carlo engine, standings, tiebreakers
+│   │   └── utils/          # Logging, config
+│   ├── tests/              # Test suite
+│   ├── data/               # Cache directory used by the app (gitignored JSON)
+│   └── pytest.ini
+├── frontend/
+│   ├── electron/           # Electron main process and preload
+│   └── src/                # React UI (pages, components, API client)
+├── docs/                   # Documentation
+└── data/                   # Tracked snapshot of the 2025 schedule and teams
 ```
 
 ## Development Workflow
 
 ### Running Tests
 
+Run all test commands from `backend/`. `pytest.ini` lives there, and running `pytest` from the project root fails.
+
 ```bash
-# All tests
+cd backend
+
+# All tests, including ones that call the live ESPN API
 pytest
 
-# With coverage report
-pytest --cov=src --cov-report=html
+# Skip the live ESPN API tests
+pytest -m "not api"
+
+# Specific test file
+pytest tests/test_models.py --no-cov
+
+# Specific test
+pytest tests/test_models.py::TestTeam::test_team_creation --no-cov
 
 # Open coverage report
 open htmlcov/index.html  # macOS
 # or
 start htmlcov/index.html  # Windows
-
-# Specific test file
-pytest tests/test_models.py
-
-# Specific test
-pytest tests/test_models.py::TestTeam::test_team_creation
-
-# Skip slow tests
-pytest -m "not slow"
 ```
+
+Coverage is always on: `pytest.ini` adds `--cov=src`, writes an HTML report to `backend/htmlcov/`, and fails the run if coverage is under 80%. Pass `--no-cov` when running a subset of tests so that gate doesn't fail the run.
 
 ### Code Quality
 
 ```bash
-# Format code
-black src/ tests/
-
-# Lint
-flake8 src/ tests/
+# From project root
+black backend/src/ backend/tests/     # Format
+flake8 backend/src/ backend/tests/    # Lint
 
 # Type checking
+cd backend
 mypy src/
+
+# Frontend lint
+cd frontend
+npm run lint
 ```
 
 ### Debugging
 
-Enable debug logging in `.env`:
+Backend log lines appear in the terminal where you ran `npm start`, prefixed with `[backend]`.
 
-```
-LOG_LEVEL=DEBUG
-```
+The backend logs at `INFO`. `LOG_LEVEL` and `LOG_FILE` are read into `Config` but are not passed to the loggers, so setting them in `.env` currently has no effect.
 
 ## Simulation Progress & Cancellation
 
-The web UI now uses asynchronous simulation jobs so we can show live progress and allow cancellation:
+The UI uses asynchronous simulation jobs so it can show live progress and allow cancellation:
 
 - Backend orchestrator: `backend/api/simulation_jobs.py`
   - `POST /simulation-jobs` starts a job and returns `job_id`, status, and initial progress (0%).
@@ -107,62 +142,25 @@ The web UI now uses asynchronous simulation jobs so we can show live progress an
   - `DELETE /simulation-jobs/{job_id}` signals cancellation via a threading event. `simulate_season()` accepts a `cancel_callback` and raises `SimulationCancelledError` so jobs stop cleanly.
   - Only one job may run at a time; new requests while another job is active receive HTTP `409`.
 
-- Frontend workflow: `frontend/src/pages/Simulation.tsx`
+- Frontend workflow: `frontend/src/context/SimulationContext.tsx` (state and polling) and `frontend/src/pages/Simulation.tsx` (UI)
   - Clicking “Run Simulation” calls `startSimulationJob()` and begins polling every second via `getSimulationJob()`.
   - A progress bar and status text display percentage complete and automatically switch from “seconds” to “minutes” messaging when `num_simulations >= 100_000`.
   - The “Cancel” button issues `cancelSimulationJob()`. When cancellation completes, the UI surfaces the cancelled state; otherwise, successful runs display the results table using `job.result`.
 
 When adding new clients (CLI, GUI, etc.), prefer this job API so every surface gets consistent progress reporting and cancellation semantics.
 
-## Phase 1 Progress
-
-### Completed ✅
-
-- [x] Project structure created
-- [x] Dependencies configured
-- [x] Logger utility implemented
-- [x] Configuration manager implemented
-- [x] Data models created (Team, Game, Standing)
-- [x] ESPN API wrapper implemented
-- [x] Cache manager implemented
-- [x] Schedule loader implemented
-- [x] Unit tests written
-- [x] Documentation complete
-
-### Testing
-
-Run the demo script to verify Phase 1 functionality:
-
-```bash
-python demo_phase1.py
-```
-
-## Next Steps
-
-After completing Phase 1, proceed to:
-
-**Phase 2**: Monte Carlo Simulation Engine
-- Implement basic simulation algorithm
-- Simulate remaining games as unbiased coin flips
-- Calculate standings
-
-**Phase 3**: NFL Tiebreaker Logic
-- Implement all 12 tiebreaker rules
-- Handle multi-team ties
-- Validate against historical data
-
-**Phase 4**: GUI Foundation
-- Create main window with PySide6
-- Implement standings table view
-- Add navigation controls
-
 ## Troubleshooting
 
-### Import errors
+### Import errors in tests
 
-Make sure you're running from the project root:
+Run `pytest` from `backend/`, not the project root.
+
+### `ModuleNotFoundError: No module named 'requests_mock'` or unrecognized `--cov` arguments
+
+The dev dependencies are missing:
+
 ```bash
-python -m pytest  # Instead of just pytest
+pip install -r backend/requirements-dev.txt
 ```
 
 ### Virtual environment not activated
@@ -172,12 +170,19 @@ source venv/bin/activate  # macOS/Linux
 venv\Scripts\activate     # Windows
 ```
 
-### Cache permission errors
+### Port 8000 already in use
 
-Delete and recreate cache directory:
+A previous backend process is still running. Stop it before starting the app again.
+
+### Stale or corrupt cache
+
+Delete the cached schedule and restart the app to fetch it again:
+
 ```bash
-rm -rf data/*.json
+rm backend/data/schedule_2025.json
 ```
+
+See [backend/data/README.md](../backend/data/README.md) for the other cache files.
 
 ## Contributing
 
@@ -189,5 +194,7 @@ rm -rf data/*.json
 
 ## Resources
 
-- [PySide6 Documentation](https://doc.qt.io/qtforpython-6/)
+- [FastAPI Documentation](https://fastapi.tiangolo.com/)
+- [Electron Documentation](https://www.electronjs.org/docs/latest/)
 - [NFL Tiebreaker Rules](https://operations.nfl.com/the-rules/nfl-tie-breaking-procedures/)
+- [Building Executables](BUILD_EXECUTABLES.md)
