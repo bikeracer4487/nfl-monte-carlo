@@ -58,7 +58,7 @@ export const Schedule = () => {
 
   if (isLoadingGames) return <PageMessage>Loading schedule...</PageMessage>;
   if (gamesError) {
-    return <PageMessage tone="error">Couldn't load the schedule. Is the backend running?</PageMessage>;
+    return <PageMessage tone="error">Couldn't load the schedule. Try reloading the page.</PageMessage>;
   }
 
   return (

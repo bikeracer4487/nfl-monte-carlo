@@ -57,7 +57,6 @@ logs/
 dist/
 build/
 *.spec
-!backend/api.spec
 
 # macOS
 .DS_Store

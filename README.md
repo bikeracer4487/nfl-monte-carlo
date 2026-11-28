@@ -1,107 +1,76 @@
 # NFL Monte Carlo Simulation
 
-A modern desktop application that uses Monte Carlo simulations to estimate NFL team playoff probabilities by treating every remaining matchup as an unbiased 50/50 coin flip.
+A web app that estimates NFL playoff probabilities by simulating the rest of the season thousands of times, treating every remaining game as an unbiased 50/50 coin flip.
 
-## Architecture
-
-This application uses a hybrid architecture:
-- **Backend**: Python (FastAPI) for heavy computation, data management, and Monte Carlo simulations (NumPy).
-- **Frontend**: Electron + React + TypeScript for a modern, responsive user interface.
-
-## Project Status
-
-**Phase 1-3: Complete ✅** - Data Foundation, Simulation Engine, Tiebreaker Logic
-**Phase 4: In Progress 🔄** - Modern GUI (Electron + React)
+Everything runs in the browser. The simulation engine (standings, NFL tiebreakers, playoff seeding) is TypeScript running in a Web Worker, the schedule ships with the site as a JSON snapshot, and what-if overrides are saved in the browser's local storage. There is no server, so the site deploys as static files (for example to Cloudflare Pages).
 
 ## Features
 
-- **Monte Carlo Simulations**: Run thousands of season simulations to estimate playoff probabilities
-- **Unbiased Outcomes**: All remaining games are simulated as fair 50/50 coin flips for consistent projections
-- **Interactive UI**:
-  - **Standings**: View current NFL standings with advanced stats
-  - **Schedule**: View and edit schedule with manual overrides
-  - **Simulation**: Run simulations and view detailed probability breakdowns
-- **Cross-Platform**: Runs on Windows and macOS
+- **Standings**: current records with division, conference and point totals
+- **Schedule**: browse weeks and enter what-if scores for any game; standings and simulations use them
+- **Simulation**: 1,000 to 100,000+ seasons; playoff, division, #1 seed and per-seed odds for every team, split by conference or division
 
-## Quick Start
+## Quick start
 
-### Prerequisites
-- Node.js (v20.19+ or v22.12+, required by Vite 7)
-- Python (v3.11+)
-
-### 1. Setup Backend
-
-**Important:** Create the virtual environment in the **project root** directory, not inside `backend/`.
-
-```bash
-# From project root:
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-pip install -r backend/requirements.txt
-```
-
-### 2. Setup Frontend
+Requires Node.js 20.19+ (22 recommended; see `frontend/.nvmrc`).
 
 ```bash
 cd frontend
 npm install
+npm run dev        # http://localhost:5173
 ```
 
-### 3. Run Application
+| Command | What it does |
+|---|---|
+| `npm run dev` | Dev server with hot reload |
+| `npm run build` | Type-check and build the static site into `frontend/dist/` |
+| `npm run preview` | Serve the built site locally |
+| `npm test` | Engine unit tests (Vitest) |
+| `npm run lint` | ESLint |
+| `npm run update-data` | Refresh `src/data/schedule.json` from ESPN |
 
-**Development Mode:**
+## Deploying to Cloudflare Pages
 
-Run the following command in the `frontend` directory:
+Connect the repository in the Cloudflare dashboard (Workers & Pages → Create → Pages → Connect to Git) with:
+
+| Setting | Value |
+|---|---|
+| Production branch | `main` |
+| Root directory | `frontend` |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+
+Pages reads the Node version from `frontend/.nvmrc`. Routing uses URL hashes (`/#/schedule`), so no redirect rules are needed.
+
+## Updating results
+
+The site only knows the results in its bundled snapshot. To pick up new games:
 
 ```bash
 cd frontend
-npm start
-```
-This single command will:
-1. Start the Vite development server (frontend)
-2. **Automatically launch the Python backend** (using the venv detected in root)
-3. Launch the Electron application
-
-**Troubleshooting:**
-- The backend always listens on port 8000. If you see port errors (e.g., `[winerror 10048]`), ensure no other instances of the backend are running.
-- The backend logs appear in the terminal where you ran `npm start`, prefixed with `[backend]`.
-- If no `venv/` or `.venv/` exists in the project root, the app falls back to the system `python3` (`python` on Windows), which may be missing the dependencies.
-
-## Data
-
-- Schedules and scores come from ESPN's public API. No API key is required.
-- The app currently loads the **2026** season. To change it, set `CURRENT_SEASON` in `backend/src/data/models.py`.
-- In development, data is cached in `backend/data/` and fetched only when the cache is missing. To pull in newer results, delete `backend/data/schedule_2026.json` and restart the app.
-- Manual overrides are saved to `backend/data/user_overrides.json` and can be cleared from the Schedule page.
-
-## Running Tests
-
-```bash
-pip install -r backend/requirements-dev.txt
-cd backend
-pytest -m "not api" --no-cov   # omit the marker filter to include tests that call the live ESPN API
+npm run update-data   # fetches all 18 weeks from ESPN's public scoreboard API
+git commit -am "Update schedule snapshot" && git push   # Pages rebuilds on push
 ```
 
-Run `pytest` from `backend/`, not the project root. Without `--no-cov`, pytest also enforces an 80% coverage threshold that the suite does not currently meet (about 72%), so the run is reported as failed even when every test passes.
+For a new season, run `npm run update-data -- 2027`. If teams change divisions, also update `src/data/teams.json`.
 
-## Project Structure
+## Project structure
 
 ```
-nfl-monte-carlo/
-├── backend/            # Python Backend
-│   ├── api/            # FastAPI server
-│   ├── src/            # Core logic (Data, Simulation)
-│   └── tests/          # Python tests
-├── frontend/           # Electron + React Frontend
-│   ├── electron/       # Electron main process
-│   ├── src/            # React UI components
-│   └── ...
-└── ...
+frontend/
+├── src/
+│   ├── engine/      # Simulation engine: standings, tiebreakers, Monte Carlo, Web Worker
+│   ├── data/        # Bundled teams and schedule snapshot
+│   ├── lib/api.ts   # Data access: snapshot + localStorage overrides
+│   ├── context/     # Simulation state (drives the worker)
+│   ├── pages/       # Standings, Schedule, Simulation
+│   └── components/
+└── scripts/update-data.mjs
+backend/             # Original Python engine (no longer used by the app; kept for reference)
 ```
 
 ## Documentation
 
-- [API Setup Guide](docs/API_SETUP.md) - ESPN data sources and optional environment variables (no API keys needed)
-- [Development Guide](docs/DEVELOPMENT.md) - Development workflow
-- [Building Executables](docs/BUILD_EXECUTABLES.md) - Packaging the app for Windows and macOS
-- [Project Plan](PROJECT_PLAN.md) - Complete implementation plan
+- [Development Guide](docs/DEVELOPMENT.md)
+- [Data Sources](docs/API_SETUP.md)
+- [Project Plan](PROJECT_PLAN.md) (historical)

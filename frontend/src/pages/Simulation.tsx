@@ -30,7 +30,6 @@ export const Simulation = () => {
     result,
     jobData,
     jobError,
-    isCancelling,
     simulatedAt,
     startSimulation,
     cancelSimulation,
@@ -43,7 +42,7 @@ export const Simulation = () => {
     queryFn: getScheduleStatus,
   });
 
-  const isJobActive = jobData?.status === 'pending' || jobData?.status === 'running';
+  const isJobActive = jobData?.status === 'running';
   const progressValue = jobData ? jobData.progress ?? 0 : 0;
 
   const handleSort = (key: SortKey) => {
@@ -145,10 +144,9 @@ export const Simulation = () => {
               <button
                 type="button"
                 onClick={() => cancelSimulation()}
-                disabled={isCancelling}
                 className="border border-white/25 px-4 py-2 font-medium text-white transition-colors hover:border-neg hover:text-neg disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {isCancelling ? 'Cancelling...' : 'Cancel'}
+                Cancel
               </button>
             )}
           </div>
