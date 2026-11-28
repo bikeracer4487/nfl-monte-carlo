@@ -2,7 +2,7 @@
 
 A web app that estimates NFL playoff probabilities by simulating the rest of the season thousands of times, treating every remaining game as an unbiased 50/50 coin flip.
 
-Everything runs in the browser. The simulation engine (standings, NFL tiebreakers, playoff seeding) is TypeScript running in a Web Worker, the schedule ships with the site as a JSON snapshot, and what-if overrides are saved in the browser's local storage. There is no server, so the site deploys as static files (for example to Cloudflare Pages).
+Everything runs in the browser. The simulation engine (standings, NFL tiebreakers, playoff seeding) is TypeScript running in a Web Worker, the schedule ships with the site as a JSON snapshot, and what-if overrides are saved in the browser's local storage. There is no server; the built files are served from Cloudflare at https://dougmason.tech/playoffs/.
 
 ## Features
 
@@ -17,7 +17,7 @@ Requires Node.js 20.19+ (22 recommended; see `frontend/.nvmrc`).
 ```bash
 cd frontend
 npm install
-npm run dev        # http://localhost:5173
+npm run dev        # http://localhost:5173/playoffs/
 ```
 
 | Command | What it does |
@@ -28,19 +28,27 @@ npm run dev        # http://localhost:5173
 | `npm test` | Engine unit tests (Vitest) |
 | `npm run lint` | ESLint |
 | `npm run update-data` | Refresh `src/data/schedule.json` from ESPN |
+| `npm run deploy` | Build and deploy with Wrangler (needs `wrangler login`) |
 
-## Deploying to Cloudflare Pages
+## Deployment
 
-Connect the repository in the Cloudflare dashboard (Workers & Pages → Create → Pages → Connect to Git) with:
+The site is served at **https://dougmason.tech/playoffs/** by a Cloudflare Worker with static assets (`frontend/wrangler.jsonc`). Cloudflare Pages can't serve a site under a path, so it isn't used. The Worker has a route `dougmason.tech/playoffs*`, which is more specific than anything serving the rest of the domain, so the main site is unaffected.
+
+**Automatic deploys (recommended):** in the Cloudflare dashboard, go to Workers & Pages → Create → Import a repository, pick this repo and set:
 
 | Setting | Value |
 |---|---|
+| Project name | `nfl-playoffs` (must match `name` in `wrangler.jsonc`) |
 | Production branch | `main` |
 | Root directory | `frontend` |
 | Build command | `npm run build` |
-| Build output directory | `dist` |
+| Deploy command | `npx wrangler deploy` |
 
-Pages reads the Node version from `frontend/.nvmrc`. Routing uses URL hashes (`/#/schedule`), so no redirect rules are needed.
+Every push to `main` then rebuilds and redeploys. The route is created from `wrangler.jsonc` on the first deploy.
+
+**Manual deploy:** `cd frontend && npx wrangler login && npm run deploy`.
+
+The path is set in two places that must agree: `base` in `frontend/vite.config.ts` and `assets.base_path` in `frontend/wrangler.jsonc`. To test the production setup locally: `npm run build && npx wrangler dev`, then open http://localhost:8787/playoffs/.
 
 ## Updating results
 
@@ -49,7 +57,7 @@ The site only knows the results in its bundled snapshot. To pick up new games:
 ```bash
 cd frontend
 npm run update-data   # fetches all 18 weeks from ESPN's public scoreboard API
-git commit -am "Update schedule snapshot" && git push   # Pages rebuilds on push
+git commit -am "Update schedule snapshot" && git push   # Cloudflare redeploys on push
 ```
 
 For a new season, run `npm run update-data -- 2027`. If teams change divisions, also update `src/data/teams.json`.

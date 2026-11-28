@@ -73,3 +73,6 @@ node_modules/
 frontend/dist/
 frontend/dist-electron/
 frontend/.vite/
+
+# Wrangler local state
+.wrangler/

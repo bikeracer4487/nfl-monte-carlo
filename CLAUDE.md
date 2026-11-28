@@ -5,21 +5,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project Overview
 
 Web app using Monte Carlo simulations to estimate NFL playoff probabilities using unbiased 50/50 coin flips for remaining games.
-**Architecture**: static React + TypeScript site (Vite). Everything runs in the browser: the simulation engine runs in a Web Worker, data is a bundled JSON snapshot, overrides live in localStorage. Deployed to Cloudflare Pages. No server.
+**Architecture**: static React + TypeScript site (Vite). Everything runs in the browser: the simulation engine runs in a Web Worker, data is a bundled JSON snapshot, overrides live in localStorage. Deployed at dougmason.tech/playoffs/ as a static-assets-only Cloudflare Worker. No server.
 
 ## Quick Commands
 
 ```bash
 cd frontend
 npm install
-npm run dev           # http://localhost:5173
+npm run dev           # http://localhost:5173/playoffs/
 npm test              # Vitest engine tests
 npm run lint          # ESLint
 npm run build         # tsc -b + vite build -> frontend/dist
 npm run update-data   # refresh src/data/schedule.json from ESPN (needs network)
 ```
 
-Cloudflare Pages: root `frontend`, build `npm run build`, output `dist`, Node from `frontend/.nvmrc`.
+Deploy: Cloudflare Workers Builds (root `frontend`, build `npm run build`, deploy `npx wrangler deploy`) or `npm run deploy`. Config in `frontend/wrangler.jsonc`.
 
 ## Architecture Overview
 
@@ -34,7 +34,9 @@ Cloudflare Pages: root `frontend`, build `npm run build`, output `dist`, Node fr
 - **Data is a snapshot**: the site shows only results in `src/data/schedule.json`. Run `npm run update-data` and redeploy to pick up new games. The season comes from the snapshot's `season` field.
 - **Overrides**: count only when both scores are set; then they win over the real result (same rule in `engine/types.ts` and `lib/teams.ts` `effectiveScore`).
 - **Multi-team ties (3+)** use a shortened procedure, not the full NFL steps (same as the Python engine). Two-team ties are complete except touchdown differential.
-- **Routing uses HashRouter**, so static hosting needs no rewrite rules.
+- **Served under `/playoffs/`**: Vite `base` (`vite.config.ts`) and `assets.base_path` (`wrangler.jsonc`) must match. Worker route is `dougmason.tech/playoffs*`; the rest of the domain belongs to another site.
+- **Routing uses HashRouter**, so no rewrite rules are needed.
+- **localStorage is shared with the rest of dougmason.tech** (same origin); keep keys prefixed `nfl-monte-carlo:`.
 - **Team logos** load from `a.espncdn.com` at runtime.
 
 ## Code Style Conventions

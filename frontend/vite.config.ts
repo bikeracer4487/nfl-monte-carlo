@@ -3,8 +3,10 @@ import react from '@vitejs/plugin-react'
 import path from 'path'
 
 // https://vite.dev/config/
-// Static site: `npm run build` writes dist/, which Cloudflare Pages serves as is.
+// Static site served at dougmason.tech/playoffs/ by a Cloudflare Worker (see wrangler.jsonc).
+// `base` must match assets.base_path there.
 export default defineConfig({
+  base: '/playoffs/',
   plugins: [react()],
   resolve: {
     alias: {
