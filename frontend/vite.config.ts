@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import path from 'path'
 
 // https://vite.dev/config/
-// Static site served at dougmason.tech/playoffs/ by a Cloudflare Worker (see wrangler.jsonc).
+// Static site served at www.dougmason.tech/playoffs/ by a Cloudflare Worker (see wrangler.jsonc).
 // `base` must match assets.base_path there.
 export default defineConfig({
   base: '/playoffs/',

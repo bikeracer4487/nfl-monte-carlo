@@ -2,7 +2,7 @@
 
 A web app that estimates NFL playoff probabilities by simulating the rest of the season thousands of times, treating every remaining game as an unbiased 50/50 coin flip.
 
-Everything runs in the browser. The simulation engine (standings, NFL tiebreakers, playoff seeding) is TypeScript running in a Web Worker, the schedule ships with the site as a JSON snapshot, and what-if overrides are saved in the browser's local storage. There is no server; the built files are served from Cloudflare at https://dougmason.tech/playoffs/.
+Everything runs in the browser. The simulation engine (standings, NFL tiebreakers, playoff seeding) is TypeScript running in a Web Worker, the schedule ships with the site as a JSON snapshot, and what-if overrides are saved in the browser's local storage. There is no server; the built files are served from Cloudflare at https://www.dougmason.tech/playoffs/.
 
 ## Features
 
@@ -32,7 +32,7 @@ npm run dev        # http://localhost:5173/playoffs/
 
 ## Deployment
 
-The site is served at **https://dougmason.tech/playoffs/** by a Cloudflare Worker with static assets (`frontend/wrangler.jsonc`). Cloudflare Pages can't serve a site under a path, so it isn't used. The Worker has a route `dougmason.tech/playoffs*`, which is more specific than anything serving the rest of the domain, so the main site is unaffected.
+The site is served at **https://www.dougmason.tech/playoffs/** by a Cloudflare Worker with static assets (`frontend/wrangler.jsonc`). Cloudflare Pages can't serve a site under a path, so it isn't used. The Worker has a route `www.dougmason.tech/playoffs*`. The zone also needs proxied DNS records for `dougmason.tech` and `www`, and a Redirect Rule sending `dougmason.tech` to `www.dougmason.tech`; those live in the Cloudflare dashboard, not in this repo.
 
 **Automatic deploys (recommended):** in the Cloudflare dashboard, go to Workers & Pages → Create → Import a repository, pick this repo and set:
 
