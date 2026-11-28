@@ -1,237 +1,234 @@
-import React, { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getSchedule, getTeams, setOverride, resetOverrides, getScheduleStatus, type Game, type Team } from '../lib/api';
-import { ChevronLeft, ChevronRight, Save, RotateCcw, Calendar, CheckCircle2, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, RotateCcw, Save, Trash2 } from 'lucide-react';
 import clsx from 'clsx';
+import { setOverride, resetOverrides, getScheduleStatus, type Game, type Team } from '../lib/api';
+import { currentWeek, effectiveScore, useSeasonSchedule, useTeamMap, type TeamMap } from '../lib/teams';
+import { PageHeader, PageMessage, Tag, TeamBadge } from '../components/ui';
+
+const WEEKS = Array.from({ length: 18 }, (_, i) => i + 1);
 
 export const Schedule = () => {
-  const [week, setWeek] = useState(1);
+  // null until the user picks a week; until then the page follows the current week.
+  const [pickedWeek, setPickedWeek] = useState<number | null>(null);
   const queryClient = useQueryClient();
 
-  const { data: games, isLoading: isLoadingGames } = useQuery({
-    queryKey: ['schedule', week],
-    queryFn: () => getSchedule(week),
-  });
+  const { data: allGames, isLoading: isLoadingGames, error: gamesError } = useSeasonSchedule();
+  const { teamMap } = useTeamMap();
 
   const { data: scheduleStatus } = useQuery({
     queryKey: ['scheduleStatus'],
     queryFn: getScheduleStatus,
   });
 
-  const { data: teams } = useQuery({
-    queryKey: ['teams'],
-    queryFn: getTeams,
-  });
+  const week = pickedWeek ?? currentWeek(allGames) ?? 1;
+  const games = useMemo(
+    () => (allGames ?? []).filter((g) => g.week === week).sort((a, b) => a.date.localeCompare(b.date)),
+    [allGames, week]
+  );
 
-  const teamMap = React.useMemo(() => {
-    const map: Record<string, Team> = {};
-    teams?.forEach(t => map[t.id] = t);
-    return map;
-  }, [teams]);
+  const refreshSchedule = () => {
+    queryClient.invalidateQueries({ queryKey: ['schedule'] });
+    queryClient.invalidateQueries({ queryKey: ['scheduleStatus'] });
+  };
 
   const overrideMutation = useMutation({
     mutationFn: ({ gameId, homeScore, awayScore, isOverridden }: { gameId: string; homeScore?: number; awayScore?: number; isOverridden: boolean }) =>
       setOverride(gameId, homeScore, awayScore, isOverridden),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['schedule'] });
-      queryClient.invalidateQueries({ queryKey: ['scheduleStatus'] });
-    },
+    onSuccess: refreshSchedule,
   });
 
   const resetMutation = useMutation({
     mutationFn: resetOverrides,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['schedule'] });
-      queryClient.invalidateQueries({ queryKey: ['scheduleStatus'] });
-    },
+    onSuccess: refreshSchedule,
   });
 
   const handleOverride = (game: Game, homeScore: string, awayScore: string) => {
-    const h = homeScore ? parseInt(homeScore) : undefined;
-    const a = awayScore ? parseInt(awayScore) : undefined;
-    
-    overrideMutation.mutate({ 
-      gameId: game.id, 
-      homeScore: h, 
-      awayScore: a, 
-      isOverridden: true 
+    overrideMutation.mutate({
+      gameId: game.id,
+      homeScore: homeScore ? parseInt(homeScore) : undefined,
+      awayScore: awayScore ? parseInt(awayScore) : undefined,
+      isOverridden: true,
     });
   };
 
   const clearOverride = (gameId: string) => {
-    overrideMutation.mutate({ gameId: gameId, isOverridden: false });
+    overrideMutation.mutate({ gameId, isOverridden: false });
   };
 
-  if (isLoadingGames) return <div className="p-8 text-gray-400">Loading schedule...</div>;
+  if (isLoadingGames) return <PageMessage>Loading schedule...</PageMessage>;
+  if (gamesError) {
+    return <PageMessage tone="error">Couldn't load the schedule. Is the backend running?</PageMessage>;
+  }
 
   return (
     <div className="p-8">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-bold text-white">Schedule</h2>
-        <div className="flex items-center gap-4">
-          {scheduleStatus?.has_overrides && (
-             <button
-                onClick={() => resetMutation.mutate()}
-                className="flex items-center gap-2 text-sm text-red-400 hover:text-red-300 hover:bg-red-400/10 px-3 py-2 rounded-lg transition-colors border border-red-500/20"
-             >
-                <Trash2 size={16} />
-                Reset All
-             </button>
-          )}
+      <PageHeader title={`Week ${week}`}>
+        {scheduleStatus?.has_overrides && (
+          <button
+            type="button"
+            onClick={() => resetMutation.mutate()}
+            className="flex items-center gap-2 border border-neg/40 px-3 py-2 text-sm font-medium text-neg transition-colors hover:bg-neg/10"
+          >
+            <Trash2 size={16} />
+            Reset all overrides
+          </button>
+        )}
 
-          <div className="flex items-center gap-4 bg-[#1E1E1E] rounded-lg p-1 border border-gray-800">
-            <button
-              onClick={() => setWeek(w => Math.max(1, w - 1))}
-              className="p-2 hover:bg-gray-700 rounded-md text-gray-400 hover:text-white disabled:opacity-50"
-              disabled={week === 1}
-            >
-              <ChevronLeft size={20} />
-            </button>
-            
-            <div className="relative">
-              <select
-                value={week}
-                onChange={(e) => setWeek(Number(e.target.value))}
-                className="appearance-none bg-transparent text-white font-medium py-1 pl-2 pr-8 text-center outline-none cursor-pointer hover:text-blue-400 transition-colors"
-              >
-                {Array.from({ length: 18 }, (_, i) => i + 1).map((w) => (
-                  <option key={w} value={w} className="bg-[#1E1E1E] text-white">
-                    Week {w}
-                  </option>
-                ))}
-              </select>
-              <div className="absolute right-0 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
-                <ChevronRight size={12} className="rotate-90" />
-              </div>
-            </div>
+        <div className="flex items-stretch gap-[3px] pl-1">
+          <button
+            type="button"
+            onClick={() => setPickedWeek(Math.max(1, week - 1))}
+            disabled={week === 1}
+            aria-label="Previous week"
+            className="slant bg-panel px-3 text-white transition-colors hover:bg-panel-hi disabled:opacity-40"
+          >
+            <ChevronLeft size={20} className="unslant" />
+          </button>
 
-            <button
-              onClick={() => setWeek(w => Math.min(18, w + 1))}
-              className="p-2 hover:bg-gray-700 rounded-md text-gray-400 hover:text-white disabled:opacity-50"
-              disabled={week === 18}
+          <div className="slant relative bg-white text-navy">
+            <select
+              value={week}
+              onChange={(e) => setPickedWeek(Number(e.target.value))}
+              aria-label="Week"
+              className="display cursor-pointer appearance-none bg-transparent py-2 pl-4 pr-9 text-[15px] outline-offset-4"
             >
-              <ChevronRight size={20} />
-            </button>
+              {WEEKS.map((w) => (
+                <option key={w} value={w}>
+                  Week {w}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
           </div>
-        </div>
-      </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {games?.map((game) => (
-          <GameCard 
-            key={game.id} 
-            game={game} 
-            teamMap={teamMap}
-            onSave={(h, a) => handleOverride(game, h, a)}
-            onClear={() => clearOverride(game.id)}
-          />
-        ))}
+          <button
+            type="button"
+            onClick={() => setPickedWeek(Math.min(18, week + 1))}
+            disabled={week === 18}
+            aria-label="Next week"
+            className="slant bg-panel px-3 text-white transition-colors hover:bg-panel-hi disabled:opacity-40"
+          >
+            <ChevronRight size={20} className="unslant" />
+          </button>
+        </div>
+      </PageHeader>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        {games.map((game) => {
+          // Keyed on the saved result, so a card's score boxes reset whenever that result changes.
+          const saved = effectiveScore(game);
+          return (
+            <GameCard
+              key={`${game.id}:${game.is_overridden}:${saved.home}:${saved.away}`}
+              game={game}
+              teamMap={teamMap}
+              onSave={(h, a) => handleOverride(game, h, a)}
+              onClear={() => clearOverride(game.id)}
+            />
+          );
+        })}
       </div>
     </div>
   );
 };
 
-const GameCard = ({ game, teamMap, onSave, onClear }: { game: Game; teamMap: Record<string, Team>; onSave: (h: string, a: string) => void; onClear: () => void }) => {
-  const [homeScore, setHomeScore] = useState(game.override_home_score?.toString() || game.home_score?.toString() || '');
-  const [awayScore, setAwayScore] = useState(game.override_away_score?.toString() || game.away_score?.toString() || '');
-  
-  React.useEffect(() => {
-      if (game.is_overridden) {
-          setHomeScore(game.override_home_score?.toString() || '');
-          setAwayScore(game.override_away_score?.toString() || '');
-      } else {
-          setHomeScore(game.home_score?.toString() || '');
-          setAwayScore(game.away_score?.toString() || '');
-      }
-  }, [game]);
+const ScoreRow = ({
+  team,
+  fallback,
+  label,
+  value,
+  onChange,
+  lost,
+}: {
+  team?: Team;
+  fallback: string;
+  label: string;
+  value: string;
+  onChange: (next: string) => void;
+  lost: boolean;
+}) => (
+  <div className="flex items-center justify-between gap-3">
+    <div className="flex min-w-0 items-center gap-3">
+      <TeamBadge team={team} fallback={fallback} />
+      <span className={clsx('truncate font-semibold', lost && 'text-mut')}>{team?.name}</span>
+    </div>
+    <input
+      type="number"
+      min={0}
+      placeholder="–"
+      aria-label={`${label} score`}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className={clsx(
+        'display w-16 border border-white/25 bg-navy-deep px-2 py-1 text-right text-[26px] placeholder:text-mut/50 focus:border-white',
+        lost ? 'text-mut' : 'text-white'
+      )}
+    />
+  </div>
+);
+
+const GameCard = ({ game, teamMap, onSave, onClear }: { game: Game; teamMap: TeamMap; onSave: (h: string, a: string) => void; onClear: () => void }) => {
+  const { home, away } = effectiveScore(game);
+  const [homeScore, setHomeScore] = useState(home?.toString() ?? '');
+  const [awayScore, setAwayScore] = useState(away?.toString() ?? '');
 
   const isEdited = game.is_overridden;
   const homeTeam = teamMap[game.home_team_id];
   const awayTeam = teamMap[game.away_team_id];
-  const isCompleted = game.is_completed;
+  const kickoff = new Date(game.date);
+  const homeLost = home !== undefined && away !== undefined && home < away;
+  const awayLost = home !== undefined && away !== undefined && away < home;
 
   return (
-    <div className={clsx("bg-[#1E1E1E] rounded-lg p-4 border transition-colors relative overflow-hidden", 
-      isEdited ? "border-blue-500/50 bg-blue-500/5" : "border-gray-800",
-      isCompleted ? "opacity-75" : ""
-    )}>
-      {isCompleted && (
-        <div className="absolute top-0 right-0 p-2">
-           <CheckCircle2 size={16} className="text-green-500/50" />
-        </div>
-      )}
-      
-      <div className="flex justify-between items-center mb-4 text-sm text-gray-400">
-        <div className="flex items-center gap-2">
-          <Calendar size={14} />
-          <span>{new Date(game.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
-        </div>
-        {isEdited && <span className="text-blue-400 text-[10px] font-bold px-2 py-0.5 bg-blue-400/10 rounded uppercase tracking-wider">Override</span>}
-      </div>
-      
-      <div className="space-y-4">
-        {/* Away Team */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            {awayTeam?.logo_url && <img src={awayTeam.logo_url} alt={awayTeam.abbreviation} className="w-8 h-8 object-contain" />}
-            <div>
-              <div className="font-bold text-lg text-white leading-none">{awayTeam?.abbreviation || game.away_team_id}</div>
-              <div className="text-xs text-gray-500 mt-1">{awayTeam?.name}</div>
-            </div>
-          </div>
-          <div className="flex flex-col gap-1 items-end">
-            <input
-              type="number"
-              placeholder="Score"
-              value={awayScore}
-              onChange={(e) => setAwayScore(e.target.value)}
-              className="w-16 bg-[#121212] border border-gray-700 rounded px-2 py-1 text-right text-white focus:border-blue-500 outline-none font-mono text-lg"
-            />
-          </div>
-        </div>
-
-        {/* Home Team */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            {homeTeam?.logo_url && <img src={homeTeam.logo_url} alt={homeTeam.abbreviation} className="w-8 h-8 object-contain" />}
-            <div>
-              <div className="font-bold text-lg text-white leading-none">{homeTeam?.abbreviation || game.home_team_id}</div>
-              <div className="text-xs text-gray-500 mt-1">{homeTeam?.name}</div>
-            </div>
-          </div>
-          <div className="flex flex-col gap-1 items-end">
-            <input
-              type="number"
-              placeholder="Score"
-              value={homeScore}
-              onChange={(e) => setHomeScore(e.target.value)}
-              className="w-16 bg-[#121212] border border-gray-700 rounded px-2 py-1 text-right text-white focus:border-blue-500 outline-none font-mono text-lg"
-            />
-          </div>
-        </div>
+    <div className={clsx('flex flex-col gap-3 bg-panel p-4', isEdited && 'shadow-[inset_0_0_0_2px_#ffffff]')}>
+      <div className="flex min-h-6 items-center justify-between gap-2 text-xs text-mut">
+        <span>
+          {kickoff.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
+          {!game.is_completed &&
+            `, ${kickoff.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`}
+        </span>
+        <span className="flex items-center gap-2 pr-1">
+          {isEdited && <Tag tone="light">Override</Tag>}
+          {game.is_completed && <Tag>Final</Tag>}
+        </span>
       </div>
 
-      <div className="mt-4 flex justify-end gap-2 pt-4 border-t border-gray-800/50">
+      <ScoreRow
+        team={awayTeam}
+        fallback={game.away_team_id}
+        label={awayTeam?.name ?? 'Away'}
+        value={awayScore}
+        onChange={setAwayScore}
+        lost={awayLost}
+      />
+      <ScoreRow
+        team={homeTeam}
+        fallback={game.home_team_id}
+        label={homeTeam?.name ?? 'Home'}
+        value={homeScore}
+        onChange={setHomeScore}
+        lost={homeLost}
+      />
+
+      <div className="mt-1 flex justify-end gap-4 border-t border-white/10 pt-3 text-sm">
         {isEdited && (
           <button
+            type="button"
             onClick={onClear}
-            className="p-2 text-gray-400 hover:text-red-400 hover:bg-red-400/10 rounded transition-colors"
-            title="Clear Override"
+            className="flex items-center gap-1.5 text-mut transition-colors hover:text-neg"
           >
-            <RotateCcw size={18} />
+            <RotateCcw size={15} />
+            Clear override
           </button>
         )}
         <button
+          type="button"
           onClick={() => onSave(homeScore, awayScore)}
-          className={clsx(
-            "p-2 rounded transition-colors",
-            isEdited 
-              ? "text-blue-400 hover:bg-blue-400/10" 
-              : "text-gray-400 hover:text-blue-400 hover:bg-blue-400/10"
-          )}
-          title="Save Override"
+          className="flex items-center gap-1.5 font-medium text-white underline-offset-4 transition-colors hover:underline"
         >
-          <Save size={18} />
+          <Save size={15} />
+          Save override
         </button>
       </div>
     </div>

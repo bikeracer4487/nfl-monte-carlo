@@ -1,10 +1,85 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getStandings, getTeams, getScheduleStatus, type Team } from '../lib/api';
 import clsx from 'clsx';
-import { AlertCircle } from 'lucide-react';
+import { getStandings, getScheduleStatus, type Standing } from '../lib/api';
+import { useTeamMap, type TeamMap } from '../lib/teams';
+import { Banner, PageHeader, PageMessage, Segmented, TeamBadge } from '../components/ui';
 
-type ViewMode = 'division' | 'conference' | 'league';
+const VIEW_MODES = ['division', 'conference', 'league'] as const;
+type ViewMode = (typeof VIEW_MODES)[number];
+
+const byWinPct = (a: Standing, b: Standing) => b.win_percentage - a.win_percentage;
+const record = (w: number, l: number, t: number) => `${w}-${l}-${t}`;
+
+/* Points for and against only show once a table is wide enough to hold them. */
+const WIDE_ONLY = 'hidden @3xl:table-cell';
+
+const StandingsTable = ({ name, rows, teamMap }: { name: string; rows: Standing[]; teamMap: TeamMap }) => (
+  <section className="@container min-w-0">
+    <h3 className="slant display mb-1 ml-1 inline-block bg-white px-4 py-1.5 text-lg tracking-wider text-navy">
+      <span className="unslant">{name}</span>
+    </h3>
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-sm tabular-nums">
+        <thead className="text-[11px] font-semibold uppercase tracking-wider text-mut">
+          <tr>
+            <th className="px-3 py-2">Team</th>
+            <th className="px-3 py-2 text-right">W</th>
+            <th className="px-3 py-2 text-right">L</th>
+            <th className="px-3 py-2 text-right">T</th>
+            <th className="px-3 py-2 text-right">Pct</th>
+            <th className="px-3 py-2 text-right">Div</th>
+            <th className="px-3 py-2 text-right">Conf</th>
+            <th className={clsx('px-3 py-2 text-right', WIDE_ONLY)}>PF</th>
+            <th className={clsx('px-3 py-2 text-right', WIDE_ONLY)}>PA</th>
+            <th className="px-3 py-2 text-right">Diff</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((stat) => {
+            const team = teamMap[stat.team_id];
+            return (
+              <tr
+                key={stat.team_id}
+                className="border-b-[3px] border-navy bg-panel transition-colors hover:bg-panel-hi"
+              >
+                <td className="w-full px-3 py-2">
+                  <div className="flex items-center gap-3">
+                    <TeamBadge team={team} />
+                    <span className="whitespace-nowrap font-semibold">
+                      {team?.display_name || stat.team_name}
+                    </span>
+                  </div>
+                </td>
+                <td className="display px-3 py-2 text-right text-[21px]">{stat.wins}</td>
+                <td className="display px-3 py-2 text-right text-[21px]">{stat.losses}</td>
+                <td className="display px-3 py-2 text-right text-[21px] text-mut">{stat.ties}</td>
+                <td className="px-3 py-2 text-right">{stat.win_percentage.toFixed(3)}</td>
+                <td className="whitespace-nowrap px-3 py-2 text-right text-mut">
+                  {record(stat.division_wins, stat.division_losses, stat.division_ties)}
+                </td>
+                <td className="whitespace-nowrap px-3 py-2 text-right text-mut">
+                  {record(stat.conference_wins, stat.conference_losses, stat.conference_ties)}
+                </td>
+                <td className={clsx('px-3 py-2 text-right', WIDE_ONLY)}>{stat.points_for}</td>
+                <td className={clsx('px-3 py-2 text-right', WIDE_ONLY)}>{stat.points_against}</td>
+                <td
+                  className={clsx(
+                    'px-3 py-2 text-right font-medium',
+                    stat.net_points > 0 ? 'text-pos' : stat.net_points < 0 ? 'text-neg' : 'text-mut'
+                  )}
+                >
+                  {stat.net_points > 0 ? '+' : ''}
+                  {stat.net_points}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  </section>
+);
 
 export const Standings = () => {
   const [viewMode, setViewMode] = useState<ViewMode>('division');
@@ -19,163 +94,50 @@ export const Standings = () => {
     queryFn: getScheduleStatus,
   });
 
-  const { data: teams, isLoading: isLoadingTeams } = useQuery({
-    queryKey: ['teams'],
-    queryFn: getTeams,
-  });
+  const { teamMap, isLoading: isLoadingTeams } = useTeamMap();
 
-  const teamMap = useMemo(() => {
-    const map: Record<string, Team> = {};
-    teams?.forEach(t => map[t.id] = t);
-    return map;
-  }, [teams]);
-
-  const groupedStandings = useMemo(() => {
-    if (!standings || !teams) return null;
+  const groups = useMemo(() => {
+    if (!standings) return [];
 
     if (viewMode === 'league') {
-      return {
-        title: 'League Standings',
-        groups: [{
-          name: 'NFL',
-          teams: [...standings].sort((a, b) => b.win_percentage - a.win_percentage)
-        }]
-      };
+      return [{ name: 'NFL', teams: [...standings].sort(byWinPct) }];
     }
 
     if (viewMode === 'conference') {
-      const afc = standings.filter(s => teamMap[s.team_id]?.conference === 'AFC')
-        .sort((a, b) => b.win_percentage - a.win_percentage);
-      const nfc = standings.filter(s => teamMap[s.team_id]?.conference === 'NFC')
-        .sort((a, b) => b.win_percentage - a.win_percentage);
-      
-      return {
-        title: 'Conference Standings',
-        groups: [
-          { name: 'AFC', teams: afc },
-          { name: 'NFC', teams: nfc }
-        ]
-      };
+      return ['AFC', 'NFC'].map((conf) => ({
+        name: conf,
+        teams: standings.filter((s) => teamMap[s.team_id]?.conference === conf).sort(byWinPct),
+      }));
     }
 
-    // Division view
-    const divisions = ['East', 'North', 'South', 'West'];
-    const conferences = ['AFC', 'NFC'];
-    const groups = [];
+    return ['AFC', 'NFC'].flatMap((conf) =>
+      ['East', 'North', 'South', 'West'].map((div) => ({
+        name: `${conf} ${div}`,
+        teams: standings
+          .filter((s) => teamMap[s.team_id]?.conference === conf && teamMap[s.team_id]?.division === div)
+          .sort(byWinPct),
+      }))
+    );
+  }, [standings, teamMap, viewMode]);
 
-    for (const conf of conferences) {
-      for (const div of divisions) {
-        const divTeams = standings.filter(s => {
-          const team = teamMap[s.team_id];
-          return team?.conference === conf && team?.division === div;
-        }).sort((a, b) => b.win_percentage - a.win_percentage);
-
-        groups.push({ name: `${conf} ${div}`, teams: divTeams });
-      }
-    }
-
-    return { title: 'Division Standings', groups };
-  }, [standings, teams, teamMap, viewMode]);
-
-  if (isLoadingStandings || isLoadingTeams) return <div className="p-8 text-gray-400">Loading data...</div>;
-  if (standingsError) return <div className="p-8 text-red-500">Error loading standings. Is the backend running?</div>;
+  if (isLoadingStandings || isLoadingTeams) return <PageMessage>Loading standings...</PageMessage>;
+  if (standingsError) {
+    return <PageMessage tone="error">Couldn't load standings. Is the backend running?</PageMessage>;
+  }
 
   return (
     <div className="p-8">
-      {scheduleStatus?.has_overrides && (
-        <div className="mb-6 bg-blue-500/10 border border-blue-500/20 text-blue-400 px-4 py-3 rounded-lg flex items-center gap-3">
-          <AlertCircle size={20} />
-          <span className="font-medium">Custom schedule overrides active</span>
-        </div>
-      )}
+      {scheduleStatus?.has_overrides && <Banner tone="info">Custom schedule overrides active</Banner>}
 
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-bold text-white">Standings</h2>
-        
-        <div className="flex bg-[#1E1E1E] p-1 rounded-lg border border-gray-800">
-          {(['division', 'conference', 'league'] as const).map((mode) => (
-            <button
-              key={mode}
-              onClick={() => setViewMode(mode)}
-              className={clsx(
-                "px-4 py-1.5 rounded-md text-sm font-medium capitalize transition-colors",
-                viewMode === mode 
-                  ? "bg-[#252525] text-white shadow-sm" 
-                  : "text-gray-400 hover:text-gray-200"
-              )}
-            >
-              {mode}
-            </button>
-          ))}
-        </div>
-      </div>
-      
-      <div className="space-y-8">
-        {groupedStandings?.groups.map((group) => (
-          <div key={group.name} className="rounded-lg border border-gray-800 bg-[#1E1E1E] overflow-hidden">
-            <div className="bg-[#252525] px-6 py-3 border-b border-gray-800">
-              <h3 className="font-bold text-gray-200">{group.name}</h3>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="text-gray-400 uppercase font-semibold text-xs bg-[#1E1E1E]">
-                  <tr>
-                    <th className="px-6 py-3">Team</th>
-                    <th className="px-4 py-3 text-center">W</th>
-                    <th className="px-4 py-3 text-center">L</th>
-                    <th className="px-4 py-3 text-center">T</th>
-                    <th className="px-4 py-3 text-center">PCT</th>
-                    <th className="px-4 py-3 text-center">DIV</th>
-                    <th className="px-4 py-3 text-center">CONF</th>
-                    <th className="px-4 py-3 text-center">PF</th>
-                    <th className="px-4 py-3 text-center">PA</th>
-                    <th className="px-4 py-3 text-center">DIFF</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-800">
-                  {group.teams.map((stat) => {
-                    const team = teamMap[stat.team_id];
-                    return (
-                      <tr key={stat.team_id} className="hover:bg-[#2A2A2A] transition-colors">
-                        <td className="px-6 py-3">
-                          <div className="flex items-center gap-3">
-                            {team?.logo_url && (
-                              <img 
-                                src={team.logo_url} 
-                                alt={team.abbreviation} 
-                                className="w-8 h-8 object-contain"
-                              />
-                            )}
-                            <div className="flex flex-col">
-                              <span className="font-bold text-white">{team?.display_name || stat.team_name}</span>
-                              <span className="text-xs text-gray-500">{team?.abbreviation}</span>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 text-center text-gray-300">{stat.wins}</td>
-                        <td className="px-4 py-3 text-center text-gray-300">{stat.losses}</td>
-                        <td className="px-4 py-3 text-center text-gray-300">{stat.ties}</td>
-                        <td className="px-4 py-3 text-center text-gray-300">{stat.win_percentage.toFixed(3)}</td>
-                        <td className="px-4 py-3 text-center text-gray-400">{stat.division_wins}-{stat.division_losses}-{stat.division_ties}</td>
-                        <td className="px-4 py-3 text-center text-gray-400">{stat.conference_wins}-{stat.conference_losses}-{stat.conference_ties}</td>
-                        <td className="px-4 py-3 text-center text-gray-300">{stat.points_for}</td>
-                        <td className="px-4 py-3 text-center text-gray-300">{stat.points_against}</td>
-                        <td className={clsx(
-                          "px-4 py-3 text-center font-medium", 
-                          stat.net_points > 0 ? "text-green-500" : stat.net_points < 0 ? "text-red-500" : "text-gray-400"
-                        )}>
-                          {stat.net_points > 0 ? "+" : ""}{stat.net_points}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
+      <PageHeader title="Standings">
+        <Segmented label="Group standings by" options={VIEW_MODES} value={viewMode} onChange={setViewMode} />
+      </PageHeader>
+
+      <div className={clsx('grid gap-x-5 gap-y-7', viewMode !== 'league' && 'lg:grid-cols-2')}>
+        {groups.map((group) => (
+          <StandingsTable key={group.name} name={group.name} rows={group.teams} teamMap={teamMap} />
         ))}
       </div>
     </div>
   );
 };
-

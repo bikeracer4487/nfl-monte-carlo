@@ -16,6 +16,8 @@
     "start": "concurrently -k \"npm run dev\" \"npm run electron\""
   },
   "dependencies": {
+    "@fontsource/barlow": "^5.3.0",
+    "@fontsource/barlow-condensed": "^5.3.0",
     "@tanstack/react-query": "^5.90.10",
     "axios": "^1.13.2",
     "clsx": "^2.1.1",
