@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project Overview
 
 Web app using Monte Carlo simulations to estimate NFL playoff probabilities using unbiased 50/50 coin flips for remaining games.
-**Architecture**: static React + TypeScript site (Vite). Everything runs in the browser: the simulation engine runs in a Web Worker, data is a bundled JSON snapshot, overrides live in localStorage. Deployed at dougmason.tech/playoffs/ as a static-assets-only Cloudflare Worker. No server.
+**Architecture**: static React + TypeScript site (Vite). Everything runs in the browser: the simulation engine runs in a Web Worker, data is a bundled JSON snapshot, overrides live in localStorage. Deployed at www.dougmason.tech/playoffs/ as a static-assets-only Cloudflare Worker. No server.
 
 ## Quick Commands
 
@@ -34,9 +34,9 @@ Deploy: Cloudflare Workers Builds (root `frontend`, build `npm run build`, deplo
 - **Data is a snapshot**: the site shows only results in `src/data/schedule.json`. Run `npm run update-data` and redeploy to pick up new games. The season comes from the snapshot's `season` field.
 - **Overrides**: count only when both scores are set; then they win over the real result (same rule in `engine/types.ts` and `lib/teams.ts` `effectiveScore`).
 - **Multi-team ties (3+)** use a shortened procedure, not the full NFL steps (same as the Python engine). Two-team ties are complete except touchdown differential.
-- **Served under `/playoffs/`**: Vite `base` (`vite.config.ts`) and `assets.base_path` (`wrangler.jsonc`) must match. Worker route is `dougmason.tech/playoffs*`; the rest of the domain belongs to another site.
+- **Served under `/playoffs/`**: Vite `base` (`vite.config.ts`) and `assets.base_path` (`wrangler.jsonc`) must match. Worker route is `www.dougmason.tech/playoffs*`; `dougmason.tech` redirects to www via a dashboard Redirect Rule.
 - **Routing uses HashRouter**, so no rewrite rules are needed.
-- **localStorage is shared with the rest of dougmason.tech** (same origin); keep keys prefixed `nfl-monte-carlo:`.
+- **localStorage is shared with the rest of www.dougmason.tech** (same origin); keep keys prefixed `nfl-monte-carlo:`.
 - **Team logos** load from `a.espncdn.com` at runtime.
 
 ## Code Style Conventions
