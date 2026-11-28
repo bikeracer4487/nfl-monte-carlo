@@ -43,7 +43,7 @@ def calculate_head_to_head_record(
     wins, losses, ties = 0, 0, 0
 
     for game in games:
-        if not game.is_completed and game.get_winner() == "tie":
+        if not game.has_result:
             continue
 
         # Check if this game involves both teams
@@ -150,7 +150,7 @@ def identify_common_games(team_ids: List[str], games: List[Game]) -> List[Game]:
     # Find all opponents for each team
     opponents_per_team = defaultdict(set)
     for game in games:
-        if not game.is_completed and game.get_winner() == "tie":
+        if not game.has_result:
             continue
 
         for team_id in team_ids:
@@ -168,7 +168,7 @@ def identify_common_games(team_ids: List[str], games: List[Game]) -> List[Game]:
     # Find games against common opponents
     common_games = []
     for game in games:
-        if not game.is_completed and game.get_winner() == "tie":
+        if not game.has_result:
             continue
 
         for team_id in team_ids:
@@ -285,7 +285,7 @@ def calculate_net_points_in_games(
     points_against = 0
 
     for game in games_subset:
-        if not game.is_completed:
+        if not game.has_result:
             continue
 
         home_score, away_score = game.get_effective_scores()
@@ -390,7 +390,8 @@ def break_division_tie_two_teams(
         h2h = calculate_head_to_head_record(team1_id, team2_id, games)
         
     h2h_pct_1 = record_to_percentage(*h2h)
-    h2h_pct_2 = record_to_percentage(*h2h[::-1])  # Reverse for team2's perspective
+    # Team 2's view of the same games: wins and losses swap, ties stay.
+    h2h_pct_2 = record_to_percentage(h2h[1], h2h[0], h2h[2])
     if h2h_pct_1 > h2h_pct_2:
         return team1_id
     elif h2h_pct_2 > h2h_pct_1:
@@ -500,7 +501,8 @@ def break_wild_card_tie_two_teams(
         
     if sum(h2h) > 0:  # They played each other
         h2h_pct_1 = record_to_percentage(*h2h)
-        h2h_pct_2 = record_to_percentage(*h2h[::-1])
+        # Team 2's view of the same games: wins and losses swap, ties stay.
+        h2h_pct_2 = record_to_percentage(h2h[1], h2h[0], h2h[2])
         if h2h_pct_1 > h2h_pct_2:
             return team1_id
         elif h2h_pct_2 > h2h_pct_1:

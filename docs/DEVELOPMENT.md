@@ -58,7 +58,7 @@ uvicorn server:app --reload --app-dir api
 
 ```bash
 cd backend
-pytest -m "not api"
+pytest -m "not api" --no-cov
 ```
 
 ## Project Structure
@@ -78,23 +78,23 @@ nfl-monte-carlo/
 │   ├── electron/           # Electron main process and preload
 │   └── src/                # React UI (pages, components, API client)
 ├── docs/                   # Documentation
-└── data/                   # Tracked snapshot of the 2025 schedule and teams
+└── data/                   # Tracked snapshot of the 2026 schedule and teams
 ```
 
 ## Development Workflow
 
 ### Running Tests
 
-Run all test commands from `backend/`. `pytest.ini` lives there, and running `pytest` from the project root fails.
+Run all test commands from `backend/`. `pytest.ini` lives there; from the project root, its markers and coverage settings are not applied.
 
 ```bash
 cd backend
 
-# All tests, including ones that call the live ESPN API
-pytest
+# All tests, including the two that call the live ESPN API
+pytest --no-cov
 
 # Skip the live ESPN API tests
-pytest -m "not api"
+pytest -m "not api" --no-cov
 
 # Specific test file
 pytest tests/test_models.py --no-cov
@@ -102,13 +102,16 @@ pytest tests/test_models.py --no-cov
 # Specific test
 pytest tests/test_models.py::TestTeam::test_team_creation --no-cov
 
+# With coverage (see note below)
+pytest
+
 # Open coverage report
 open htmlcov/index.html  # macOS
 # or
 start htmlcov/index.html  # Windows
 ```
 
-Coverage is always on: `pytest.ini` adds `--cov=src`, writes an HTML report to `backend/htmlcov/`, and fails the run if coverage is under 80%. Pass `--no-cov` when running a subset of tests so that gate doesn't fail the run.
+Without `--no-cov`, coverage is on: `pytest.ini` adds `--cov=src`, writes an HTML report to `backend/htmlcov/`, and fails the run if coverage is under 80%. The suite currently reaches about 72% (68% without the live API tests), so a plain `pytest` exits with a failure even when every test passes.
 
 ### Code Quality
 
@@ -151,9 +154,9 @@ When adding new clients (CLI, GUI, etc.), prefer this job API so every surface g
 
 ## Troubleshooting
 
-### Import errors in tests
+### All tests pass but pytest reports a failure
 
-Run `pytest` from `backend/`, not the project root.
+The 80% coverage threshold was not met. Add `--no-cov` to check the tests alone.
 
 ### `ModuleNotFoundError: No module named 'requests_mock'` or unrecognized `--cov` arguments
 
@@ -179,7 +182,7 @@ A previous backend process is still running. Stop it before starting the app aga
 Delete the cached schedule and restart the app to fetch it again:
 
 ```bash
-rm backend/data/schedule_2025.json
+rm backend/data/schedule_2026.json
 ```
 
 See [backend/data/README.md](../backend/data/README.md) for the other cache files.

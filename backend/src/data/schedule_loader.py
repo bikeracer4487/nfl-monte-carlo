@@ -9,7 +9,7 @@ from typing import Optional
 from ..utils.logger import setup_logger
 from .cache_manager import CacheManager
 from .espn_api import ESPNAPIClient
-from .models import Game, Team
+from .models import CURRENT_SEASON, Game, Team
 
 
 class ScheduleLoader:
@@ -28,7 +28,7 @@ class ScheduleLoader:
         self.logger = setup_logger(__name__)
 
     def load_schedule(
-        self, season: int = 2025, force_refresh: bool = False
+        self, season: int = CURRENT_SEASON, force_refresh: bool = False
     ) -> list[Game]:
         """
         Load NFL schedule from cache or API.

@@ -8,6 +8,10 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Optional
 
+# NFL season the app loads (the year the season starts in). Change this once a
+# year; every schedule fetch and the schedule cache file name follow it.
+CURRENT_SEASON: int = 2026
+
 
 @dataclass
 class Team:
@@ -66,32 +70,47 @@ class Game:
     # Metadata
     last_updated: Optional[datetime] = None
 
-    def get_winner_id(self) -> Optional[str]:
+    @property
+    def has_complete_override(self) -> bool:
+        """True when a what-if result with both scores has been set."""
+        return (
+            self.is_overridden
+            and self.override_home_score is not None
+            and self.override_away_score is not None
+        )
+
+    @property
+    def has_result(self) -> bool:
+        """True when the game counts: it was played, or it has a what-if result."""
+        return self.is_completed or self.has_complete_override
+
+    def get_effective_scores(self) -> tuple[Optional[int], Optional[int]]:
         """
-        Return the winning team ID, or None if not completed or tie.
+        Return the scores this game counts as.
+
+        A what-if override with both scores wins over the real result. An
+        override missing a score is ignored.
 
         Returns:
-            Winner's team ID, or None for incomplete game or tie
+            Tuple of (home_score, away_score)
         """
-        if not self.is_completed:
-            return None
+        if self.has_complete_override:
+            return (self.override_home_score, self.override_away_score)
+        return (self.home_score, self.away_score)
 
-        home = (
-            self.override_home_score if self.is_overridden else self.home_score
-        )
-        away = (
-            self.override_away_score if self.is_overridden else self.away_score
-        )
+    def get_winner_id(self) -> Optional[str]:
+        """
+        Return the winning team ID, or None if there is no result or a tie.
 
-        if home is None or away is None:
-            return None
-
-        if home > away:
+        Returns:
+            Winner's team ID, or None for a game without a result or a tie
+        """
+        winner = self.get_winner()
+        if winner == "home":
             return self.home_team_id
-        elif away > home:
+        if winner == "away":
             return self.away_team_id
-        else:
-            return None  # Tie
+        return None
 
     def get_winner(self) -> str:
         """
@@ -100,18 +119,13 @@ class Game:
         Returns:
             "home" if home team won
             "away" if away team won
-            "tie" if game tied or not yet completed
+            "tie" if game tied or has no result yet (check has_result to tell
+            the two apart)
         """
-        if not self.is_completed:
+        if not self.has_result:
             return "tie"
 
-        home = (
-            self.override_home_score if self.is_overridden else self.home_score
-        )
-        away = (
-            self.override_away_score if self.is_overridden else self.away_score
-        )
-
+        home, away = self.get_effective_scores()
         if home is None or away is None:
             return "tie"
 
@@ -121,18 +135,6 @@ class Game:
             return "away"
         else:
             return "tie"
-
-    def get_effective_scores(self) -> tuple[Optional[int], Optional[int]]:
-        """
-        Return effective scores (override or actual).
-
-        Returns:
-            Tuple of (home_score, away_score)
-        """
-        if self.is_overridden:
-            return (self.override_home_score, self.override_away_score)
-        return (self.home_score, self.away_score)
-
 
 
 @dataclass

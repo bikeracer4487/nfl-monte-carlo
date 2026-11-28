@@ -78,9 +78,9 @@ def main():
                 logger.info(f"      {division}: {', '.join(t.abbreviation for t in div_teams)}")
 
     # Fetch schedule
-    logger.info("\n5. Fetching 2025 NFL schedule...")
+    logger.info("\n5. Fetching NFL schedule...")
     try:
-        schedule = schedule_loader.load_schedule(season=2025, force_refresh=False)
+        schedule = schedule_loader.load_schedule(force_refresh=False)
         logger.info(f"   Loaded {len(schedule)} games")
 
         # Display schedule summary

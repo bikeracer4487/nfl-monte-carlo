@@ -1,15 +1,11 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import {
-  getTeams,
-  getScheduleStatus,
-  type SimulationResult,
-  type Team,
-  type TeamSimulationStats,
-} from '../lib/api';
-import { Play, Loader2, ArrowUpDown, ArrowUp, ArrowDown, AlertTriangle, AlertCircle } from 'lucide-react';
+import { getScheduleStatus, type TeamSimulationStats } from '../lib/api';
+import { Play, Loader2, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import clsx from 'clsx';
 import { useSimulation } from '../context/SimulationContext';
+import { useTeamMap, type TeamMap } from '../lib/teams';
+import { Banner, PageHeader, PrimaryButton, Segmented, TeamBadge } from '../components/ui';
 
 type SortKey = 'team' | keyof Omit<TeamSimulationStats, 'seed_probabilities'>;
 type SortDirection = 'asc' | 'desc';
@@ -19,12 +15,16 @@ interface SortConfig {
   direction: SortDirection;
 }
 
+const GROUPINGS = ['conference', 'division'] as const;
+type Grouping = (typeof GROUPINGS)[number];
+
 export const Simulation = () => {
   const [numSimulations, setNumSimulations] = React.useState(10000);
   const [sortConfig, setSortConfig] = React.useState<SortConfig>({
     key: 'playoff_probability',
     direction: 'desc'
   });
+  const [grouping, setGrouping] = React.useState<Grouping>('conference');
 
   const {
     result,
@@ -36,32 +36,15 @@ export const Simulation = () => {
     cancelSimulation,
   } = useSimulation();
 
-  const { data: teams } = useQuery({
-    queryKey: ['teams'],
-    queryFn: getTeams,
-  });
+  const { teamMap } = useTeamMap();
 
   const { data: scheduleStatus } = useQuery({
     queryKey: ['scheduleStatus'],
     queryFn: getScheduleStatus,
   });
 
-  const teamMap = React.useMemo(() => {
-    const map: Record<string, Team> = {};
-    teams?.forEach(t => map[t.id] = t);
-    return map;
-  }, [teams]);
-
   const isJobActive = jobData?.status === 'pending' || jobData?.status === 'running';
   const progressValue = jobData ? jobData.progress ?? 0 : 0;
-
-  const handleStartSimulation = () => {
-    startSimulation(numSimulations);
-  };
-
-  const handleCancelSimulation = () => {
-    cancelSimulation();
-  };
 
   const handleSort = (key: SortKey) => {
     setSortConfig(current => ({
@@ -72,25 +55,39 @@ export const Simulation = () => {
 
   const sortedData = React.useMemo(() => {
     if (!result) return [];
-    
+
     return Object.entries(result.team_stats).sort(([aId, aStats], [bId, bStats]) => {
       const direction = sortConfig.direction === 'asc' ? 1 : -1;
-      
+
       if (sortConfig.key === 'team') {
         const aName = teamMap[aId]?.name || aId;
         const bName = teamMap[bId]?.name || bId;
         return aName.localeCompare(bName) * direction;
       }
-      
+
       const aValue = aStats[sortConfig.key as keyof TeamSimulationStats];
       const bValue = bStats[sortConfig.key as keyof TeamSimulationStats];
-      
+
       if (typeof aValue === 'number' && typeof bValue === 'number') {
         return (aValue - bValue) * direction;
       }
       return 0;
     });
   }, [result, sortConfig, teamMap]);
+
+  // AFC groups first, then NFC, each keeping the current sort.
+  const groups = React.useMemo(
+    () =>
+      CONFERENCES.flatMap((conference) => {
+        const inConference = sortedData.filter(([teamId]) => teamMap[teamId]?.conference === conference);
+        if (grouping === 'conference') return [{ name: conference, rows: inConference }];
+        return DIVISIONS.map((division) => ({
+          name: `${conference} ${division}`,
+          rows: inConference.filter(([teamId]) => teamMap[teamId]?.division === division),
+        }));
+      }),
+    [sortedData, teamMap, grouping]
+  );
 
   const isOutOfDate = React.useMemo(() => {
     if (!result || !simulatedAt || !scheduleStatus?.last_updated) return false;
@@ -100,44 +97,37 @@ export const Simulation = () => {
 
   return (
     <div className="p-8">
-      <h2 className="text-2xl font-bold mb-6 text-white">Monte Carlo Simulation</h2>
+      <PageHeader title="Simulation" />
 
-      {scheduleStatus?.has_overrides && (
-        <div className="mb-6 bg-blue-500/10 border border-blue-500/20 text-blue-400 px-4 py-3 rounded-lg flex items-center gap-3">
-          <AlertCircle size={20} />
-          <span className="font-medium">Custom schedule overrides active</span>
-        </div>
-      )}
+      {scheduleStatus?.has_overrides && <Banner tone="info">Custom schedule overrides active</Banner>}
 
       {isOutOfDate && (
-        <div className="mb-6 bg-yellow-500/10 border border-yellow-500/20 text-yellow-400 px-4 py-3 rounded-lg flex items-center gap-3">
-          <AlertTriangle size={20} />
-          <span className="font-medium">Results out of date due to schedule changes. Run a new simulation.</span>
-        </div>
+        <Banner tone="warn">Results out of date due to schedule changes. Run a new simulation.</Banner>
       )}
 
-      <div className="bg-[#1E1E1E] p-6 rounded-lg border border-gray-800 mb-8">
-        <div className="flex flex-wrap items-end gap-4">
-          <div className="flex-1 max-w-xs">
-            <label className="block text-sm font-medium text-gray-400 mb-2">
-              Number of Simulations
+      <div className="mb-8 bg-panel p-5">
+        <div className="flex flex-wrap items-end gap-5">
+          <div className="max-w-xs flex-1">
+            <label htmlFor="num-simulations" className="mb-2 block text-xs font-medium text-mut">
+              Number of simulations
             </label>
             <select
+              id="num-simulations"
               value={numSimulations}
               onChange={(e) => setNumSimulations(Number(e.target.value))}
-              className="w-full bg-[#121212] border border-gray-700 rounded px-3 py-2 text-white focus:border-blue-500 outline-none"
+              className="w-full border border-white/25 bg-navy-deep px-3 py-2 text-white focus:border-white"
             >
               <option value={1000}>1,000 (Fast)</option>
               <option value={10000}>10,000 (Standard)</option>
               <option value={100000}>100,000 (High Precision)</option>
             </select>
           </div>
-          
-          <div className="flex items-center gap-3">
-            <button
-              onClick={handleStartSimulation}
+
+          <div className="flex items-center gap-4 pl-1">
+            <PrimaryButton
+              onClick={() => startSimulation(numSimulations)}
               disabled={isJobActive}
-              className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-w-[180px] justify-center"
+              className="min-w-[200px]"
             >
               {isJobActive ? (
                 <>
@@ -147,15 +137,16 @@ export const Simulation = () => {
               ) : (
                 <>
                   <Play size={20} />
-                  Run Simulation
+                  Run simulation
                 </>
               )}
-            </button>
+            </PrimaryButton>
             {isJobActive && (
               <button
-                onClick={handleCancelSimulation}
+                type="button"
+                onClick={() => cancelSimulation()}
                 disabled={isCancelling}
-                className="px-4 py-2 rounded-lg border border-gray-700 text-gray-200 hover:border-red-500 hover:text-red-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="border border-white/25 px-4 py-2 font-medium text-white transition-colors hover:border-neg hover:text-neg disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isCancelling ? 'Cancelling...' : 'Cancel'}
               </button>
@@ -165,31 +156,29 @@ export const Simulation = () => {
       </div>
 
       {jobError && (
-        <div className="mb-6 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+        <div className="mb-6 border-l-4 border-neg bg-panel px-4 py-3 text-sm font-medium text-neg">
           {jobError}
         </div>
       )}
 
       {jobData && jobData.status !== 'completed' && (
-        <div className="mb-8 bg-blue-500/10 border border-blue-500/20 rounded-lg p-4 space-y-3">
+        <div className="mb-8 space-y-3 bg-panel p-5">
           <div className="flex items-center gap-3">
-            {isJobActive ? (
-              <Loader2 className="text-blue-400 animate-spin" size={24} />
-            ) : null}
+            {isJobActive ? <Loader2 className="animate-spin text-white" size={24} /> : null}
             <div>
-              <h3 className="font-semibold text-blue-400">
+              <h3 className="display text-xl">
                 {jobData.status === 'cancelled'
-                  ? 'Simulation Cancelled'
+                  ? 'Simulation cancelled'
                   : jobData.status === 'error'
-                  ? 'Simulation Failed'
-                  : 'Simulation In Progress'}
+                  ? 'Simulation failed'
+                  : 'Simulation in progress'}
               </h3>
-              <p className="text-sm text-gray-400">
+              <p className="mt-1 text-sm text-mut">
                 {jobData.message ||
                   `Status: ${jobData.status.charAt(0).toUpperCase()}${jobData.status.slice(1)}`}
               </p>
-              {(jobData.status === 'pending' || jobData.status === 'running') && (
-                <p className="text-xs text-gray-500 mt-1">
+              {isJobActive && (
+                <p className="mt-1 text-xs text-mut">
                   Running {jobData.num_simulations.toLocaleString()} simulations.{' '}
                   {jobData.num_simulations >= 100000
                     ? 'This may take a few minutes.'
@@ -199,15 +188,15 @@ export const Simulation = () => {
             </div>
           </div>
 
-          {(jobData.status === 'pending' || jobData.status === 'running') && (
+          {isJobActive && (
             <div>
-              <div className="flex items-center justify-between text-xs text-gray-400 mb-2">
+              <div className="mb-2 flex items-center justify-between text-xs text-mut">
                 <span>Progress</span>
-                <span>{progressValue}%</span>
+                <span className="tabular-nums">{progressValue}%</span>
               </div>
-              <div className="h-2 bg-gray-800 rounded-full overflow-hidden">
+              <div className="slant mx-1 h-2.5 overflow-hidden bg-white/15">
                 <div
-                  className="h-full bg-blue-500 transition-all duration-300"
+                  className="h-full bg-brand transition-all duration-300"
                   style={{ width: `${progressValue}%` }}
                 />
               </div>
@@ -217,52 +206,110 @@ export const Simulation = () => {
       )}
 
       {result && (
-        <div className="space-y-6">
-          <div className="flex items-center justify-between text-sm text-gray-400">
-            <span>Simulated {result.num_simulations.toLocaleString()} seasons in {result.execution_time.toFixed(2)}s</span>
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <p className="text-sm text-mut">
+              Simulated {result.num_simulations.toLocaleString()} seasons in {result.execution_time.toFixed(2)}s
+            </p>
+            <Segmented label="Group results by" options={GROUPINGS} value={grouping} onChange={setGrouping} />
           </div>
 
-          <div className="overflow-x-auto rounded-lg border border-gray-800 bg-[#1E1E1E]">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-[#252525] text-gray-400 uppercase font-semibold">
-                <tr className="group">
-                  <SortHeader label="Team" sortKey="team" sortConfig={sortConfig} onSort={handleSort} />
-                  <SortHeader label="Avg Wins" sortKey="average_wins" sortConfig={sortConfig} onSort={handleSort} />
-                  <SortHeader label="Playoff %" sortKey="playoff_probability" sortConfig={sortConfig} onSort={handleSort} />
-                  <SortHeader label="Division %" sortKey="division_win_probability" sortConfig={sortConfig} onSort={handleSort} />
-                  <SortHeader label="#1 Seed %" sortKey="first_seed_probability" sortConfig={sortConfig} onSort={handleSort} />
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-800">
-                {sortedData.map(([teamId, stats]) => {
-                  const team = teamMap[teamId];
-                  return (
-                    <tr key={teamId} className="hover:bg-[#2A2A2A] transition-colors">
-                      <td className="px-6 py-4 font-medium text-white flex items-center gap-3">
-                        {team?.logo_url && <img src={team.logo_url} alt={team.abbreviation} className="w-6 h-6 object-contain" />}
-                        {team?.name || teamId}
-                      </td>
-                      <td className="px-6 py-4 text-gray-300">{stats.average_wins.toFixed(1)}</td>
-                      <td className="px-6 py-4">
-                        <ProbabilityBar value={stats.playoff_probability} />
-                      </td>
-                      <td className="px-6 py-4">
-                        <ProbabilityBar value={stats.division_win_probability} />
-                      </td>
-                      <td className="px-6 py-4">
-                        <ProbabilityBar value={stats.first_seed_probability} />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          {/* Side by side, the AFC always fills the left column and the NFC the right. */}
+          <div
+            className={clsx(
+              'grid gap-x-5 gap-y-7 2xl:grid-cols-2',
+              grouping === 'division' && '2xl:grid-flow-col 2xl:grid-rows-4'
+            )}
+          >
+            {groups.map((group) => (
+              <ResultsTable
+                key={group.name}
+                name={group.name}
+                rows={group.rows}
+                teamMap={teamMap}
+                sortConfig={sortConfig}
+                onSort={handleSort}
+              />
+            ))}
           </div>
         </div>
       )}
     </div>
   );
 };
+
+const CONFERENCES = ['AFC', 'NFC'] as const;
+const DIVISIONS = ['East', 'North', 'South', 'West'] as const;
+
+/** One conference's or division's results. Every table shares a single sort. */
+const ResultsTable = ({
+  name,
+  rows,
+  teamMap,
+  sortConfig,
+  onSort,
+}: {
+  name: string;
+  rows: [string, TeamSimulationStats][];
+  teamMap: TeamMap;
+  sortConfig: SortConfig;
+  onSort: (key: SortKey) => void;
+}) => (
+  <section className="min-w-0">
+    <h3 className="slant display mb-1 ml-1 inline-block bg-white px-4 py-1.5 text-lg tracking-wider text-navy">
+      <span className="unslant">{name}</span>
+    </h3>
+    <div className="overflow-x-auto">
+      {/* Fixed column widths keep every conference and division table lined up. */}
+      <table className="w-full min-w-[700px] table-fixed text-left text-sm tabular-nums">
+        <colgroup>
+          <col className="w-[32%]" />
+          <col className="w-[11%]" />
+          <col className="w-[19%]" />
+          <col className="w-[19%]" />
+          <col className="w-[19%]" />
+        </colgroup>
+        <thead className="text-[11px] font-semibold uppercase tracking-wider text-mut">
+          <tr className="group">
+            <SortHeader label="Team" sortKey="team" sortConfig={sortConfig} onSort={onSort} />
+            <SortHeader label="Avg Wins" sortKey="average_wins" sortConfig={sortConfig} onSort={onSort} />
+            <SortHeader label="Playoff %" sortKey="playoff_probability" sortConfig={sortConfig} onSort={onSort} />
+            <SortHeader label="Division %" sortKey="division_win_probability" sortConfig={sortConfig} onSort={onSort} />
+            <SortHeader label="#1 Seed %" sortKey="first_seed_probability" sortConfig={sortConfig} onSort={onSort} />
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([teamId, stats]) => {
+            const team = teamMap[teamId];
+            return (
+              <tr
+                key={teamId}
+                className="border-b-[3px] border-navy bg-panel transition-colors hover:bg-panel-hi"
+              >
+                <td className="px-3 py-2">
+                  <div className="flex items-center gap-3">
+                    <TeamBadge team={team} fallback={teamId} />
+                    <span className="whitespace-nowrap font-semibold">{team?.name || teamId}</span>
+                  </div>
+                </td>
+                <td className="display px-3 py-2 text-[21px]">{stats.average_wins.toFixed(1)}</td>
+                <td className="px-3 py-2">
+                  <ProbabilityBar value={stats.playoff_probability} />
+                </td>
+                <td className="px-3 py-2">
+                  <ProbabilityBar value={stats.division_win_probability} />
+                </td>
+                <td className="px-3 py-2">
+                  <ProbabilityBar value={stats.first_seed_probability} />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  </section>
+);
 
 interface SortHeaderProps {
   label: string;
@@ -271,37 +318,37 @@ interface SortHeaderProps {
   onSort: (key: SortKey) => void;
 }
 
-const SortHeader: React.FC<SortHeaderProps> = ({ label, sortKey, sortConfig, onSort }) => (
-  <th 
-    className="px-6 py-4 cursor-pointer hover:bg-[#2A2A2A] transition-colors select-none"
-    onClick={() => onSort(sortKey)}
-  >
-    <div className="flex items-center gap-2">
-      {label}
-      {sortConfig.key === sortKey ? (
-        sortConfig.direction === 'asc' ? <ArrowUp size={16} className="text-blue-500" /> : <ArrowDown size={16} className="text-blue-500" />
-      ) : (
-        <ArrowUpDown size={16} className="text-gray-600 opacity-0 group-hover:opacity-100 transition-opacity" />
-      )}
-    </div>
-  </th>
-);
-
-const ProbabilityBar = ({ value }: { value: number }) => {
-  const percentage = (value * 100).toFixed(1);
+const SortHeader: React.FC<SortHeaderProps> = ({ label, sortKey, sortConfig, onSort }) => {
+  const isSorted = sortConfig.key === sortKey;
   return (
-    <div className="flex items-center gap-3">
-      <div className="flex-1 h-2 bg-gray-700 rounded-full overflow-hidden">
-        <div 
-          className={clsx("h-full rounded-full", 
-            value > 0.8 ? "bg-green-500" : 
-            value > 0.5 ? "bg-blue-500" : 
-            value > 0.2 ? "bg-yellow-500" : "bg-red-500"
-          )}
-          style={{ width: `${value * 100}%` }}
-        />
-      </div>
-      <span className="w-12 text-right text-gray-300 font-mono">{percentage}%</span>
-    </div>
+    <th
+      className="px-3 py-2 font-semibold"
+      aria-sort={isSorted ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : undefined}
+    >
+      <button
+        type="button"
+        onClick={() => onSort(sortKey)}
+        className={clsx(
+          'flex select-none items-center gap-2 whitespace-nowrap uppercase tracking-wider transition-colors hover:text-white',
+          isSorted && 'text-white'
+        )}
+      >
+        {label}
+        {isSorted ? (
+          sortConfig.direction === 'asc' ? <ArrowUp size={14} /> : <ArrowDown size={14} />
+        ) : (
+          <ArrowUpDown size={14} className="opacity-0 transition-opacity group-hover:opacity-100" />
+        )}
+      </button>
+    </th>
   );
 };
+
+const ProbabilityBar = ({ value }: { value: number }) => (
+  <div className="flex items-center gap-2">
+    <div className="slant ml-1 h-2.5 min-w-[48px] flex-1 overflow-hidden bg-white/15">
+      <div className="h-full bg-brand" style={{ width: `${value * 100}%` }} />
+    </div>
+    <span className="w-[52px] text-right font-semibold">{(value * 100).toFixed(1)}%</span>
+  </div>
+);

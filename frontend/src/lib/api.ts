@@ -158,6 +158,7 @@ export const resetOverrides = async (): Promise<{ status: string; message: strin
 export interface ScheduleStatus {
   has_overrides: boolean;
   last_updated: string | null;
+  season?: number;
 }
 
 export const getScheduleStatus = async (): Promise<ScheduleStatus> => {

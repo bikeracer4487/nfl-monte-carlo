@@ -25,11 +25,12 @@ npm start           # Starts React dev server, Electron, and Python backend auto
 cd backend
 uvicorn server:app --reload --app-dir api
 
-# Testing: run from backend/ (pytest.ini lives there; root-level pytest fails)
+# Testing: run from backend/ (pytest.ini with markers + coverage lives there)
 cd backend
-pytest                           # All tests; coverage always on, fails under 80%
-pytest -m "not api"              # Skip tests that hit the real ESPN API
-pytest tests/test_tiebreakers.py --no-cov   # Partial run: --no-cov skips the 80% gate
+pytest --no-cov                  # All tests, including 2 that hit the live ESPN API
+pytest -m "not api" --no-cov     # Offline tests only
+pytest tests/test_tiebreakers.py --no-cov   # Single file
+pytest                           # With coverage; exits non-zero even when all tests pass (72% < 80% gate)
 
 # Code quality (from repo root)
 black backend/src/ backend/tests/     # Format code
@@ -73,7 +74,7 @@ The `CacheManager` (backend) is central to offline capability:
 # Cache dir = CACHE_DIRECTORY env (default: ./data relative to cwd).
 # Electron sets it to backend/data/ (gitignored). Root data/ is a tracked
 # snapshot, only used if the backend is started from the repo root.
-schedule_2025.json       # Fetched only when missing
+schedule_2026.json       # Fetched only when missing
 results_current.json     # Written by ScheduleLoader; not used by the API server
 teams.json               # Fetched only when missing
 user_overrides.json      # User's "what if" scenarios
@@ -88,12 +89,13 @@ user_overrides.json      # User's "what if" scenarios
 ## Gotchas
 
 - **Port 8000 is hardcoded** in `frontend/src/lib/api.ts`. The backend honors `PORT`, the frontend doesn't. A leftover backend process on 8000 makes the new one fail to bind.
+- **Electron install fails silently on Node 26**: its postinstall unzips with `extract-zip`, which exits partway with code 0, so `npm start` dies with "Electron failed to install correctly". Fix: `ditto -x -k ~/Library/Caches/electron/*/electron-v<version>-darwin-arm64.zip frontend/node_modules/electron/dist`, then write `Electron.app/Contents/MacOS/Electron` (no newline) to `frontend/node_modules/electron/path.txt`. Or install under Node 22/24.
 - **Venv location**: Electron dev mode looks for `venv/` or `.venv/` at the repo root, else falls back to system `python3`.
-- **No schedule refresh**: the server fetches from ESPN only when the cache file is missing. Delete `backend/data/schedule_2025.json` and restart to pull new results.
-- **Season is hardcoded to 2025** as a default arg in `cache_manager.py`, `espn_api.py` and `schedule_loader.py`; there is no config setting.
+- **No schedule refresh**: the server fetches from ESPN only when the cache file is missing. Delete `backend/data/schedule_2026.json` and restart to pull new results.
+- **Season is one constant**: `CURRENT_SEASON` in `backend/src/data/models.py` (2026). It is the default arg everywhere and names the cache file; there is no env setting. After changing it, also replace the root `data/schedule_<year>.json` snapshot.
+- **Frontend theme ("Primetime")**: colors and fonts are Tailwind v4 `@theme` tokens in `frontend/src/index.css` (no `tailwind.config.js` values are used). Shared pieces live in `frontend/src/components/ui.tsx`; fonts are bundled via `@fontsource`, not loaded from the web.
 - **`backend/api.spec` must keep `console=True`**: Electron reads the backend's stdout through pipes, and a windowed PyInstaller build has no stdout. `*.spec` is gitignored except this file.
 - **Packaging ships `backend/data/`**: Electron Builder copies it into the app, including any cached schedule and `user_overrides.json`.
-- **Stale leftovers**: `test_sorting_script.py` and `demo_phase2.py` are broken (PySide6-era).
 - **Most `Config` settings are inert**: only `CACHE_DIRECTORY` and `ESPN_API_BASE_URL` take effect. `LOG_LEVEL`, `LOG_FILE`, `CACHE_MAX_AGE_*`, `ESPN_CORE_API_BASE_URL`, `DEVELOPMENT_MODE` and `MOCK_API_CALLS` are read but never used (every `setup_logger(__name__)` call logs at `INFO`, no file).
 
 ## Code Style Conventions

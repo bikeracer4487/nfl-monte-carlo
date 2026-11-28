@@ -167,8 +167,9 @@ def simulate_season(
     logger.info(f"Starting {num_simulations:,} simulations with {len(games)} games")
 
     # Separate completed and remaining games
-    completed_games = [g for g in games if g.is_completed]
-    remaining_games = [g for g in games if not g.is_completed]
+    # Decided games: played, or given a what-if result. Everything else is simulated.
+    completed_games = [g for g in games if g.has_result]
+    remaining_games = [g for g in games if not g.has_result]
 
     logger.info(
         f"Games: {len(completed_games)} completed, {len(remaining_games)} remaining"

@@ -57,7 +57,7 @@ def calculate_standings(games: List[Game], teams: List[Team]) -> Dict[str, Stand
     # Process each game
     for game in games:
         # Skip games without results
-        if not game.is_completed and game.get_winner() == "tie":
+        if not game.has_result:
             continue
 
         home_team = team_dict.get(game.home_team_id)
@@ -150,12 +150,13 @@ def update_standing_from_game(
             home_standing.conference_ties += 1
             away_standing.conference_ties += 1
 
-    # Update points (only for completed games with scores)
-    if game.is_completed and game.home_score is not None and game.away_score is not None:
-        home_standing.points_for += game.home_score
-        home_standing.points_against += game.away_score
-        away_standing.points_for += game.away_score
-        away_standing.points_against += game.home_score
+    # Update points from the scores the game counts as (a what-if wins over the real score)
+    home_score, away_score = game.get_effective_scores()
+    if game.has_result and home_score is not None and away_score is not None:
+        home_standing.points_for += home_score
+        home_standing.points_against += away_score
+        away_standing.points_for += away_score
+        away_standing.points_against += home_score
 
 
 def is_division_game(team1: Team, team2: Team) -> bool:
@@ -299,7 +300,7 @@ def populate_head_to_head_records(
     """
     for game in games:
         # Skip games without results
-        if not game.is_completed and game.get_winner() == "tie":
+        if not game.has_result:
             continue
 
         home_id = game.home_team_id
@@ -380,7 +381,7 @@ def populate_strength_metrics(
 
     for game in games:
         # Skip games without results
-        if not game.is_completed and game.get_winner() == "tie":
+        if not game.has_result:
             continue
 
         home_id = game.home_team_id

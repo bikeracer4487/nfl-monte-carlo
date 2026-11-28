@@ -40,7 +40,7 @@ The rest of the suite uses fixtures and mocked HTTP, and runs offline:
 
 ```bash
 cd backend
-pytest -m "not api"
+pytest -m "not api" --no-cov
 ```
 
 Both need the dev dependencies: `pip install -r backend/requirements-dev.txt`.
@@ -48,6 +48,6 @@ Both need the dev dependencies: `pip install -r backend/requirements-dev.txt`.
 ## Troubleshooting
 
 - **ESPN API not responding**: ESPN occasionally rate-limits or returns 5xx errors. The client retries automatically; if it still fails, try again later. Cached data continues to work in the meantime.
-- **Stale data**: The app fetches the schedule only when its cache file is missing. Delete `backend/data/schedule_2025.json` and restart the app to fetch current results.
+- **Stale data**: The app fetches the schedule only when its cache file is missing. Delete `backend/data/schedule_2026.json` and restart the app to fetch current results.
 
 That's it! No additional setup is needed beyond Python/Node dependencies.

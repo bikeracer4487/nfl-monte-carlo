@@ -4,8 +4,8 @@ This directory stores cached ESPN data to minimize API calls and enable offline 
 
 ## Cache Files
 
-### schedule_2025.json
-- **Purpose**: Complete 2025-26 NFL regular season schedule (272 games), including scores of completed games
+### schedule_2026.json
+- **Purpose**: Complete 2026-27 NFL regular season schedule (272 games), including scores of completed games
 - **Source**: ESPN API
 - **Update Frequency**: Fetched by the app only when this file is missing
 
@@ -44,7 +44,7 @@ The app loads the cache at startup and has no refresh button. To pull newer resu
 
 ```bash
 # From backend/
-rm data/schedule_2025.json
+rm data/schedule_2026.json
 ```
 
 Or force a refresh from Python, then restart the app:

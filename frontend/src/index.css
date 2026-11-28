@@ -1,9 +1,30 @@
 @import "tailwindcss";
 
+/*
+ * Primetime theme: Sunday-night broadcast graphics.
+ * Navy ground, one red, white type. Display type is condensed italic and
+ * slabs lean 14 degrees, like a scorebug. Team colors only ever appear on
+ * team slabs, so red always means "this app", never a team.
+ */
+@theme {
+  --color-navy: #0a1f44;
+  --color-navy-deep: #061430;
+  --color-panel: #12295a;
+  --color-panel-hi: #1a3672;
+  --color-brand: #e0162b;
+  --color-brand-hi: #f2364a;
+  --color-mut: #a9b9d6;
+  --color-ticker-ink: #4a5a7a;
+  --color-ticker-line: #c9d2e3;
+  --color-pos: #7fe0a3;
+  --color-neg: #ff9aa5;
+  --color-warn: #ffd166;
+
+  --font-sans: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Barlow Condensed", "Arial Narrow", "Barlow", sans-serif;
+}
+
 :root {
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
   color-scheme: dark;
 }
 
@@ -11,6 +32,40 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background-color: #121212;
-  color: rgba(255, 255, 255, 0.87);
+  background-color: var(--color-navy);
+  color: #fff;
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+
+/* Broadcast display type: condensed, italic, upper case. */
+@utility display {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  line-height: 1;
+}
+
+/* The scorebug lean. Put `slant` on the box and `unslant` on its content. */
+@utility slant {
+  transform: skewX(-14deg);
+}
+
+@utility unslant {
+  display: inline-block;
+  transform: skewX(14deg);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-warn);
+  outline-offset: 2px;
+}
+
+/* Score boxes read better without browser spinners. */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
 }

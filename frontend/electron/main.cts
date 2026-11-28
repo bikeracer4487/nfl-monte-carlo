@@ -28,7 +28,7 @@ function createWindow() {
       contextIsolation: true,
     },
     title: "NFL Monte Carlo Simulation",
-    backgroundColor: "#121212", // Dark theme background
+    backgroundColor: "#0a1f44", // Matches the app's navy so there is no flash on launch
   });
 
   Menu.setApplicationMenu(null);
