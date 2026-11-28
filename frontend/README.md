@@ -1,15 +1,16 @@
 # Frontend
 
-The NFL Monte Carlo web app: React + TypeScript + Vite. It runs entirely in the browser and builds to static files for Cloudflare Pages. See the [root README](../README.md) for deployment and the [Development Guide](../docs/DEVELOPMENT.md) for how the pieces fit.
+The NFL Monte Carlo web app: React + TypeScript + Vite. It runs entirely in the browser and is served at dougmason.tech/playoffs/ by a static-assets Cloudflare Worker (`wrangler.jsonc`). See the [root README](../README.md) for deployment and the [Development Guide](../docs/DEVELOPMENT.md) for how the pieces fit.
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Dev server at http://localhost:5173 |
+| `npm run dev` | Dev server at http://localhost:5173/playoffs/ |
 | `npm run build` | Type-check and build to `dist/` |
 | `npm run preview` | Serve `dist/` locally |
 | `npm test` | Vitest engine tests |
 | `npm run lint` | ESLint |
 | `npm run update-data` | Refresh `src/data/schedule.json` from ESPN |
+| `npm run deploy` | Build and deploy with Wrangler |
 
 ```
 src/

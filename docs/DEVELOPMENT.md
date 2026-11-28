@@ -6,7 +6,7 @@
 git clone https://github.com/bikeracer4487/nfl-monte-carlo.git
 cd nfl-monte-carlo/frontend
 npm install
-npm run dev     # http://localhost:5173
+npm run dev     # http://localhost:5173/playoffs/
 ```
 
 Node.js 20.19+ is required (Vite 7); `frontend/.nvmrc` pins 22.
