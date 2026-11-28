@@ -13,7 +13,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 from ..utils.logger import setup_logger
-from .models import Team, Game
+from .models import CURRENT_SEASON, Team, Game
 
 
 class ESPNAPIError(Exception):
@@ -123,7 +123,7 @@ class ESPNAPIClient:
         except (KeyError, IndexError, ValueError) as e:
             raise ESPNAPIError(f"Failed to parse teams data: {e}") from e
 
-    def fetch_schedule(self, season: int = 2025) -> list[Game]:
+    def fetch_schedule(self, season: int = CURRENT_SEASON) -> list[Game]:
         """
         Fetch complete season schedule.
 
@@ -131,7 +131,7 @@ class ESPNAPIClient:
         proper completion status for games that have been played.
 
         Args:
-            season: Season year (default: 2025)
+            season: Season year (default: CURRENT_SEASON)
 
         Returns:
             List of Game objects
@@ -236,7 +236,7 @@ class ESPNAPIClient:
             date_str = game_data.get("date", "")
             date = datetime.fromisoformat(date_str.replace("Z", "+00:00"))
 
-            season = game_data.get("season", {}).get("year", 2025)
+            season = game_data.get("season", {}).get("year", CURRENT_SEASON)
 
             # Extract week number
             try:
@@ -321,7 +321,7 @@ class ESPNAPIClient:
             date_str = event.get("date", "")
             date = datetime.fromisoformat(date_str.replace("Z", "+00:00"))
 
-            season = event.get("season", {}).get("year", 2025)
+            season = event.get("season", {}).get("year", CURRENT_SEASON)
 
             # Extract week number
             try:

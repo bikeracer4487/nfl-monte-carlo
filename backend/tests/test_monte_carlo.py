@@ -209,6 +209,26 @@ class TestSimulateSeason:
         # Team 2 can have 0 or 1 wins depending on game 2 simulation
         assert all(wins <= 1 for wins in stats_team2.wins_distribution)
 
+    def test_simulate_season_fixes_what_if_on_unplayed_game(self, sample_teams, sample_games):
+        """A what-if result on the remaining game decides it in every simulation."""
+        sample_games[1].is_overridden = True
+        sample_games[1].override_home_score = 10  # team 2 at home
+        sample_games[1].override_away_score = 30  # team 1 wins
+
+        result = simulate_season(sample_games, sample_teams, num_simulations=200, random_seed=42)
+
+        assert set(result.get_team_stats("1").wins_distribution) == {2}
+        assert set(result.get_team_stats("2").wins_distribution) == {0}
+
+    def test_simulate_season_ignores_what_if_missing_scores(self, sample_teams, sample_games):
+        """A what-if saved without scores leaves the game to the coin flip."""
+        sample_games[1].is_overridden = True
+
+        result = simulate_season(sample_games, sample_teams, num_simulations=200, random_seed=42)
+
+        # Team 1 already has one win; the open game goes either way
+        assert set(result.get_team_stats("1").wins_distribution) == {1, 2}
+
     def test_simulate_season_coin_flip_distribution(self, sample_teams):
         """Test that simulated outcomes default to 50/50 coin flips."""
         # Create a single incomplete game

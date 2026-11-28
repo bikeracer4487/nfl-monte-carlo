@@ -70,8 +70,8 @@ This single command will:
 ## Data
 
 - Schedules and scores come from ESPN's public API. No API key is required.
-- The app currently loads the **2025** season.
-- In development, data is cached in `backend/data/` and fetched only when the cache is missing. To pull in newer results, delete `backend/data/schedule_2025.json` and restart the app.
+- The app currently loads the **2026** season. To change it, set `CURRENT_SEASON` in `backend/src/data/models.py`.
+- In development, data is cached in `backend/data/` and fetched only when the cache is missing. To pull in newer results, delete `backend/data/schedule_2026.json` and restart the app.
 - Manual overrides are saved to `backend/data/user_overrides.json` and can be cleared from the Schedule page.
 
 ## Running Tests
@@ -79,10 +79,10 @@ This single command will:
 ```bash
 pip install -r backend/requirements-dev.txt
 cd backend
-pytest -m "not api"   # omit the marker filter to include tests that call the live ESPN API
+pytest -m "not api" --no-cov   # omit the marker filter to include tests that call the live ESPN API
 ```
 
-Run `pytest` from `backend/`, not the project root.
+Run `pytest` from `backend/`, not the project root. Without `--no-cov`, pytest also enforces an 80% coverage threshold that the suite does not currently meet (about 72%), so the run is reported as failed even when every test passes.
 
 ## Project Structure
 

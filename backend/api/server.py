@@ -15,7 +15,7 @@ from src.utils.logger import setup_logger
 from src.utils.config import Config
 from src.data.cache_manager import CacheManager
 from src.data.espn_api import ESPNAPIClient
-from src.data.models import Team, Game
+from src.data.models import CURRENT_SEASON, Team, Game
 from src.simulation.monte_carlo import simulate_season, SimulationResult
 from src.simulation.standings import calculate_standings
 from simulation_jobs import SimulationJobManager
@@ -162,7 +162,8 @@ async def get_schedule_status():
     
     return {
         "has_overrides": bool(overrides),
-        "last_updated": last_updated.isoformat() if last_updated else None
+        "last_updated": last_updated.isoformat() if last_updated else None,
+        "season": state.games[0].season if state.games else CURRENT_SEASON,
     }
 
 class SimulateRequest(BaseModel):

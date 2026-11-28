@@ -131,6 +131,35 @@ class TestGame:
         # Original: home wins 24-17, but override: away wins 27-10
         assert game.get_winner_id() == "2"
 
+    def test_unplayed_game_with_what_if_result_counts(self, sample_game):
+        """A what-if result on a game that has not been played decides it."""
+        assert sample_game.has_result is False
+        assert sample_game.get_winner_id() is None
+
+        sample_game.is_overridden = True
+        sample_game.override_home_score = 10
+        sample_game.override_away_score = 27
+
+        assert sample_game.has_result is True
+        assert sample_game.get_winner() == "away"
+        assert sample_game.get_winner_id() == "2"
+        assert sample_game.get_effective_scores() == (10, 27)
+
+    def test_override_missing_a_score_is_ignored(self, sample_completed_game, sample_game):
+        """An override saved without both scores falls back to the real result."""
+        sample_completed_game.is_overridden = True
+        sample_completed_game.override_home_score = None
+        sample_completed_game.override_away_score = 30
+
+        # Real result stands: home won 24-17
+        assert sample_completed_game.get_winner() == "home"
+        assert sample_completed_game.get_effective_scores() == (24, 17)
+
+        # And it does not turn an unplayed game into a played one
+        sample_game.is_overridden = True
+        assert sample_game.has_result is False
+        assert sample_game.get_winner_id() is None
+
 
 class TestStanding:
     """Tests for Standing model."""

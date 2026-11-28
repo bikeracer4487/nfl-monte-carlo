@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Optional
 
 from ..utils.logger import setup_logger
-from .models import Team, Game
+from .models import CURRENT_SEASON, Team, Game
 
 
 class CacheManager:
@@ -35,7 +35,7 @@ class CacheManager:
         self.overrides_cache = self.cache_dir / "user_overrides.json"
 
     # Schedule caching
-    def save_schedule(self, games: list[Game], season: int = 2025) -> None:
+    def save_schedule(self, games: list[Game], season: int = CURRENT_SEASON) -> None:
         """
         Save schedule to cache.
 
@@ -54,7 +54,7 @@ class CacheManager:
         self._write_json(filepath, data)
         self.logger.info(f"Saved {len(games)} games to schedule cache")
 
-    def load_schedule(self, season: int = 2025) -> Optional[list[Game]]:
+    def load_schedule(self, season: int = CURRENT_SEASON) -> Optional[list[Game]]:
         """
         Load schedule from cache if available and valid.
 
@@ -84,7 +84,7 @@ class CacheManager:
             return None
 
     def is_schedule_cached(
-        self, season: int = 2025, max_age_seconds: int = 86400
+        self, season: int = CURRENT_SEASON, max_age_seconds: int = 86400
     ) -> bool:
         """
         Check if valid cached schedule exists.
@@ -228,7 +228,9 @@ class CacheManager:
             self.logger.info("Cleared user overrides")
 
     # Utilities
-    def get_last_schedule_update(self, season: int = 2025) -> Optional[datetime]:
+    def get_last_schedule_update(
+        self, season: int = CURRENT_SEASON
+    ) -> Optional[datetime]:
         """
         Get the timestamp of the last schedule update (including overrides).
 
@@ -311,7 +313,7 @@ class CacheManager:
         info = {}
 
         cache_files = {
-            "schedule": self.cache_dir / "schedule_2025.json",
+            "schedule": Path(str(self.schedule_cache).format(season=CURRENT_SEASON)),
             "results": self.results_cache,
             "teams": self.teams_cache,
             "overrides": self.overrides_cache,

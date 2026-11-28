@@ -433,6 +433,69 @@ class TestCalculateStandings:
         assert standings["2"].wins == 0
 
 
+class TestStandingsWithOverrides:
+    """What-if results must count the same way real results do."""
+
+    @pytest.fixture
+    def teams(self):
+        return [
+            Team(id="1", abbreviation="KC", name="Chiefs", display_name="Kansas City Chiefs",
+                 location="Kansas City", conference="AFC", division="West"),
+            Team(id="2", abbreviation="LV", name="Raiders", display_name="Las Vegas Raiders",
+                 location="Las Vegas", conference="AFC", division="West"),
+        ]
+
+    def test_what_if_on_unplayed_game_counts_in_standings(self, teams):
+        """An unplayed game with a what-if result shows up in the records."""
+        game = Game(id="g1", week=13, season=2025, home_team_id="1", away_team_id="2",
+                    date=datetime(2025, 12, 1), is_completed=False,
+                    is_overridden=True, override_home_score=13, override_away_score=30)
+
+        standings = calculate_standings([game], teams)
+
+        assert (standings["2"].wins, standings["2"].losses) == (1, 0)
+        assert (standings["1"].wins, standings["1"].losses) == (0, 1)
+        assert standings["2"].division_wins == 1
+        assert standings["2"].conference_wins == 1
+        assert standings["2"].head_to_head_records["1"] == (1, 0, 0)
+
+    def test_what_if_tie_on_unplayed_game_counts_in_standings(self, teams):
+        """A what-if tie is still a result."""
+        game = Game(id="g1", week=13, season=2025, home_team_id="1", away_team_id="2",
+                    date=datetime(2025, 12, 1), is_completed=False,
+                    is_overridden=True, override_home_score=20, override_away_score=20)
+
+        standings = calculate_standings([game], teams)
+
+        assert standings["1"].ties == 1
+        assert standings["2"].ties == 1
+
+    def test_points_use_the_what_if_score(self, teams):
+        """Points for and against follow the override, not the real score."""
+        played = Game(id="g1", week=1, season=2025, home_team_id="1", away_team_id="2",
+                      date=datetime(2025, 9, 7), is_completed=True, home_score=27, away_score=5,
+                      is_overridden=True, override_home_score=5, override_away_score=27)
+        unplayed = Game(id="g2", week=13, season=2025, home_team_id="2", away_team_id="1",
+                        date=datetime(2025, 12, 1), is_completed=False,
+                        is_overridden=True, override_home_score=10, override_away_score=3)
+
+        standings = calculate_standings([played, unplayed], teams)
+
+        assert (standings["1"].points_for, standings["1"].points_against) == (8, 37)
+        assert (standings["2"].points_for, standings["2"].points_against) == (37, 8)
+        assert standings["2"].net_points == 29
+
+    def test_unplayed_game_without_what_if_is_skipped(self, teams):
+        """No result and no what-if means the game does not count yet."""
+        game = Game(id="g1", week=13, season=2025, home_team_id="1", away_team_id="2",
+                    date=datetime(2025, 12, 1), is_completed=False)
+
+        standings = calculate_standings([game], teams)
+
+        assert (standings["1"].wins, standings["1"].losses, standings["1"].ties) == (0, 0, 0)
+        assert standings["1"].points_for == 0
+
+
 class TestSortStandingsSimple:
     """Tests for simple standings sorting."""
 

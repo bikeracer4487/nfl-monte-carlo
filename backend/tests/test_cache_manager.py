@@ -124,8 +124,8 @@ class TestCacheManager:
         assert info["results"]["exists"] is False
         assert info["teams"]["exists"] is False
 
-        # Save schedule
-        cache_manager.save_schedule([sample_game], season=2025)
+        # Save schedule for the current season, which is the one cache info reports
+        cache_manager.save_schedule([sample_game])
 
         info = cache_manager.get_cache_info()
         assert info["schedule"]["exists"] is True

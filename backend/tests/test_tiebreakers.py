@@ -188,6 +188,77 @@ class TestTwoTeamTiebreakers:
 
         assert winner == "1"  # KC should win on conference record
 
+    def test_break_division_tie_head_to_head_won_by_second_team(self, sample_teams):
+        """Head-to-head decides the tie even when the second-listed team won it."""
+        # KC (listed first) has the better division record, the next tiebreaker,
+        # so this only passes if head-to-head is actually applied.
+        standings_dict = {
+            "1": Standing(team_id="1", wins=10, losses=5,
+                         division_wins=5, division_losses=1),
+            "2": Standing(team_id="2", wins=10, losses=5,
+                         division_wins=3, division_losses=3),
+        }
+
+        # LAC sweeps KC
+        games = [
+            Game(id="g1", week=1, season=2025, home_team_id="1", away_team_id="2",
+                 date=datetime(2025, 9, 7), is_completed=True, home_score=17, away_score=24),
+            Game(id="g2", week=10, season=2025, home_team_id="2", away_team_id="1",
+                 date=datetime(2025, 11, 10), is_completed=True, home_score=27, away_score=20),
+        ]
+
+        winner = break_division_tie_two_teams(
+            standings_dict["1"], standings_dict["2"],
+            games, sample_teams, standings_dict
+        )
+
+        assert winner == "2"  # LAC swept the season series
+
+    def test_break_wild_card_tie_head_to_head_won_by_second_team(self, sample_teams):
+        """Head-to-head decides the tie even when the second-listed team won it."""
+        # BUF (listed first) has the better conference record, the next tiebreaker,
+        # so this only passes if head-to-head is actually applied.
+        standings_dict = {
+            "5": Standing(team_id="5", wins=13, losses=4,
+                         conference_wins=10, conference_losses=2),
+            "3": Standing(team_id="3", wins=13, losses=4,
+                         conference_wins=8, conference_losses=4),
+        }
+
+        # DEN beats BUF in their only meeting
+        games = [
+            Game(id="g1", week=16, season=2025, home_team_id="3", away_team_id="5",
+                 date=datetime(2025, 12, 20), is_completed=True, home_score=24, away_score=17),
+        ]
+
+        winner = break_wild_card_tie_two_teams(
+            standings_dict["5"], standings_dict["3"],
+            games, sample_teams, standings_dict
+        )
+
+        assert winner == "3"  # DEN won the head-to-head game
+
+    def test_break_wild_card_tie_head_to_head_won_by_first_team(self, sample_teams):
+        """Same matchup the other way round: the first-listed team won head-to-head."""
+        standings_dict = {
+            "5": Standing(team_id="5", wins=13, losses=4,
+                         conference_wins=8, conference_losses=4),
+            "3": Standing(team_id="3", wins=13, losses=4,
+                         conference_wins=10, conference_losses=2),
+        }
+
+        games = [
+            Game(id="g1", week=16, season=2025, home_team_id="3", away_team_id="5",
+                 date=datetime(2025, 12, 20), is_completed=True, home_score=17, away_score=24),
+        ]
+
+        winner = break_wild_card_tie_two_teams(
+            standings_dict["5"], standings_dict["3"],
+            games, sample_teams, standings_dict
+        )
+
+        assert winner == "5"  # BUF won the head-to-head game
+
 
 class TestDivisionWinners:
     """Tests for division winner determination."""
