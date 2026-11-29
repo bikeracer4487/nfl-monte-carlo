@@ -13,7 +13,7 @@ Web app using Monte Carlo simulations to estimate NFL playoff probabilities usin
 cd frontend
 npm install
 npm run dev           # http://localhost:5173/playoffs/
-npm test              # Vitest engine tests
+npm test              # Vitest tests (engine, formatting)
 npm run lint          # ESLint
 npm run build         # tsc -b + vite build -> frontend/dist
 npm run update-data   # refresh src/data/schedule.json from ESPN (needs network)
@@ -33,7 +33,8 @@ Deploy: Cloudflare Workers Builds (root `frontend`, build `npm run build`, deplo
 
 - **Data is a snapshot**: the site shows only results in `src/data/schedule.json`. Run `npm run update-data` and redeploy to pick up new games. The season comes from the snapshot's `season` field.
 - **Overrides**: count only when both scores are set; then they win over the real result (same rule in `engine/types.ts` and `lib/teams.ts` `effectiveScore`).
-- **Multi-team ties (3+)** use a shortened procedure, not the full NFL steps (same as the Python engine). Two-team ties are complete except touchdown differential.
+- **Tiebreakers** follow the full NFL procedure for ties of any size (`engine/tiebreakers.ts`), except net touchdowns, which is skipped. Results must not depend on the order of `teams.json`; a test checks this. The old Python engine still uses a shortened procedure for 3+ team ties, so its numbers differ.
+- **Probabilities** are shown with `formatProbability` (`lib/format.ts`): `<0.1%` / `>99.9%` when a value is not exactly 0 or 1 but rounds to it.
 - **Served under `/playoffs/`**: Vite `base` (`vite.config.ts`) and `assets.base_path` (`wrangler.jsonc`) must match. Worker route is `www.dougmason.tech/playoffs*`; `dougmason.tech` redirects to www via a dashboard Redirect Rule.
 - **Routing uses HashRouter**, so no rewrite rules are needed.
 - **localStorage is shared with the rest of www.dougmason.tech** (same origin); keep keys prefixed `nfl-monte-carlo:`.

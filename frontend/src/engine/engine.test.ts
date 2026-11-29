@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { calculateStandings } from './standings';
 import { createRandom, poisson, simulateSeason } from './monteCarlo';
 import {
+  breakDivisionTieMulti,
   breakDivisionTieTwo,
+  breakWildCardTieMulti,
   breakWildCardTieTwo,
   determineDivisionWinners,
   seedConference,
@@ -121,6 +123,81 @@ describe('two-team tiebreakers', () => {
   });
 });
 
+describe('ties of three or more teams', () => {
+  const [N1, N2, N3, N4] = [1, 2, 3, 4].map((n) => `AFC_North_${n}`);
+  const [S1, E1, E2] = ['AFC_South_1', 'AFC_East_1', 'AFC_East_2'];
+  const beat = (winner: string, loser: string) => g(winner, loser, 20, 10);
+  const tied = (s: Season, ids: string[]) => {
+    const group = ids.map((id) => s.standings.get(id)!);
+    expect(new Set(group.map((x) => x.winPct)).size).toBe(1);
+    return group;
+  };
+
+  it('ranks a division tie by record among the tied teams, without needing a sweep', () => {
+    // Among the three: North_3 3-1, North_2 2-2, North_1 1-3. All finish 3-3.
+    const s = season([
+      beat(N3, N2), beat(N3, N2), beat(N2, N1), beat(N2, N1), beat(N1, N3), beat(N3, N1),
+      beat(N1, 'NFC_North_1'), beat(N1, 'NFC_North_2'),
+      beat(N2, 'NFC_North_1'), beat('NFC_North_2', N2),
+      beat('NFC_North_1', N3), beat('NFC_North_2', N3),
+    ]);
+    expect(breakDivisionTieMulti(s, tied(s, [N1, N2, N3]))).toEqual([N3, N2, N1]);
+    expect(determineDivisionWinners(s).get('AFC_North')).toBe(N3);
+  });
+
+  it('goes back to head-to-head once a division tie is down to two teams', () => {
+    // 2 swept 1, 1 swept 3, 3 swept 2. North_3 drops out on division record (2-4 against 3-3).
+    // North_1 has the better record in common games and in the conference, but North_2 swept it.
+    const s = season([
+      beat(N2, N1), beat(N2, N1), beat(N1, N3), beat(N1, N3), beat(N3, N2), beat(N3, N2),
+      beat(N1, N4), beat(N4, N1), beat(N2, N4), beat(N4, N2), beat(N4, N3), beat(N4, N3),
+      beat('AFC_South_1', N2), beat('AFC_South_2', N2),
+      beat('NFC_South_1', N1), beat('NFC_South_2', N1),
+      beat(N3, 'NFC_South_3'), beat('NFC_South_4', N3),
+    ]);
+    expect(breakDivisionTieMulti(s, tied(s, [N1, N2, N3]))).toEqual([N2, N1, N3]);
+  });
+
+  it('gives a wild card to the team that beat all the others, ahead of conference record', () => {
+    // South_1 beat both. North_1 has the best conference record but lost to East_1 as well.
+    const s = season([
+      beat(S1, N1), beat(S1, E1), beat(E1, N1),
+      beat(N1, 'AFC_West_1'), beat(N1, 'AFC_West_2'), beat(N1, 'AFC_West_3'),
+      beat(E1, 'NFC_West_1'), beat(E1, 'NFC_West_2'), beat('AFC_West_4', E1),
+      beat(S1, 'NFC_West_3'), beat('AFC_West_1', S1), beat('AFC_West_2', S1),
+    ]);
+    expect(breakWildCardTieMulti(s, tied(s, [N1, S1, E1]))).toEqual([S1, E1, N1]);
+  });
+
+  it('drops a team that lost to all the others, then uses conference record', () => {
+    // North_1 has the best conference record but lost to both. South_1 and East_1 did not meet.
+    const s = season([
+      beat(S1, N1), beat(E1, N1),
+      beat(N1, 'AFC_West_1'), beat(N1, 'AFC_West_2'), beat(N1, 'AFC_West_3'),
+      beat(S1, 'AFC_West_4'), beat(S1, 'NFC_West_1'), beat('AFC_West_1', S1), beat('AFC_West_2', S1),
+      beat(E1, 'NFC_West_2'), beat(E1, 'NFC_West_3'), beat('AFC_West_3', E1), beat('AFC_West_4', E1),
+    ]);
+    expect(breakWildCardTieMulti(s, tied(s, [N1, S1, E1]))).toEqual([S1, E1, N1]);
+  });
+
+  it('settles teams from one division first and compares only the best of each division', () => {
+    // North_2 swept North_3, so North_3 waits behind it even with the best conference record.
+    // East_2 beat North_2, so East_2 is first.
+    const s = season([
+      beat(N2, N3), beat(N2, N3), beat(N3, E2), beat(E2, N2),
+      beat(N2, 'NFC_West_1'), beat('AFC_West_1', N2), beat('NFC_West_2', N2),
+      beat(N3, 'AFC_West_2'), beat(N3, 'AFC_West_3'), beat('NFC_West_3', N3),
+      beat(E2, 'NFC_West_4'), beat('NFC_West_1', E2),
+    ]);
+    const group = tied(s, [N2, N3, E2]);
+    expect(group[1].conferencePct).toBeGreaterThan(group[0].conferencePct);
+    expect(breakWildCardTieMulti(s, group)).toEqual([E2, N2, N3]);
+    expect(breakWildCardTieMulti(s, [...group].reverse())).toEqual([E2, N2, N3]);
+    // Two teams from one division use the division steps: the sweep beats conference record.
+    expect(breakWildCardTieTwo(s, group[1], group[0])).toBe(N2);
+  });
+});
+
 describe('playoff picture', () => {
   it('seeds 4 division winners then 3 wild cards per conference', () => {
     // Every team in a division beats the next-numbered team, so _1 wins each division.
@@ -168,6 +245,12 @@ describe('simulateSeason', () => {
     const a = simulateSeason(games, teams, { numSimulations: 100, seed: 42 });
     const b = simulateSeason(games, teams, { numSimulations: 100, seed: 42 });
     expect(a.team_stats).toEqual(b.team_stats);
+  });
+
+  it('does not depend on the order teams are listed in', () => {
+    const a = simulateSeason(games, teams, { numSimulations: 300, seed: 11 });
+    const b = simulateSeason(games, [...teams].reverse(), { numSimulations: 300, seed: 11 });
+    expect(b.team_stats).toEqual(a.team_stats);
   });
 
   it('keeps played results fixed', () => {

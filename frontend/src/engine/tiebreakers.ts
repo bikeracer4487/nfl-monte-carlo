@@ -1,10 +1,10 @@
 /**
  * NFL tiebreakers for division winners, wild cards and playoff seeding.
  *
- * Two-team ties go through the full NFL procedure (touchdown differential is
- * skipped). Ties of three or more teams use a shortened procedure:
- * - division: a head-to-head sweep, then overall win percentage
- * - wild card: best team from each division first, then conference record
+ * Ties of any size go through the NFL procedure, one step at a time. Whenever
+ * a step drops some clubs but leaves more than one, the clubs that are left
+ * start again at step 1. Net touchdowns is the only step skipped (the data has
+ * no touchdowns), so a tie that survives every other step goes to a coin toss.
  *
  * Reference: https://www.nfl.com/standings/tie-breaking-procedures
  */
@@ -13,7 +13,6 @@ import {
   CONFERENCES,
   DIVISIONS,
   recordPct,
-  winnerOf,
   type DecidedGame,
   type Record3,
   type StandingsMap,
@@ -31,232 +30,247 @@ export interface Season {
   random: () => number;
 }
 
+/**
+ * One tiebreaker step: takes the clubs still tied and returns the ones that
+ * stay alive. Returning every club means the step did not separate them.
+ */
+type Step = (s: Season, ids: string[]) => string[];
+
 const byPctDesc = (a: TeamStanding, b: TeamStanding) => b.winPct - a.winPct;
 
-/** Pick the better of two values; null if equal. */
-const better = <T>(a: number, b: number, ifA: T, ifB: T, lowerWins = false): T | null => {
-  if (a === b) return null;
-  return (a > b) !== lowerWins ? ifA : ifB;
-};
+// Percentages are sums of fractions added in different orders, so two values
+// that are equal on paper can differ in the last bits.
+const EPSILON = 1e-9;
 
 // -----------------------------------------------------------------------------
 // Helpers
 // -----------------------------------------------------------------------------
 
+/** The clubs with the best value (highest, or lowest when lowerWins). */
+function keepBest(ids: string[], value: (id: string) => number, lowerWins = false): string[] {
+  const values = ids.map(value);
+  let best = values[0];
+  for (const v of values) if (lowerWins ? v < best : v > best) best = v;
+  return ids.filter((_, i) => Math.abs(values[i] - best) < EPSILON);
+}
+
+const standing = (s: Season, id: string): TeamStanding => s.standings.get(id)!;
+
 const h2hRecord = (s: Season, team: string, opponent: string): Record3 =>
   s.standings.get(team)?.headToHead.get(opponent) ?? [0, 0, 0];
 
-/** The team that beat every other tied team (and lost to none), if any. */
-function headToHeadSweep(s: Season, ids: string[]): string | null {
-  for (const id of ids) {
-    const sweptAll = ids.every((opp) => {
-      if (opp === id) return true;
-      const [w, l] = h2hRecord(s, id, opp);
-      return w > 0 && l === 0;
-    });
-    if (sweptAll) return id;
+/** A club's combined record against a set of opponents. */
+function recordAgainst(s: Season, team: string, opponents: Iterable<string>): Record3 {
+  const total: Record3 = [0, 0, 0];
+  for (const opp of opponents) {
+    if (opp === team) continue;
+    const [w, l, t] = h2hRecord(s, team, opp);
+    total[0] += w;
+    total[1] += l;
+    total[2] += t;
   }
-  return null;
+  return total;
 }
 
-/** Games every tied team played against opponents all of them faced. */
-function commonGames(s: Season, ids: string[]): DecidedGame[] {
-  const opponentSets = ids.map((id) => {
-    const set = new Set<string>();
-    for (const g of s.games) {
-      if (g.home === id) set.add(g.away);
-      else if (g.away === id) set.add(g.home);
-    }
-    return set;
-  });
-  const [first, ...rest] = opponentSets;
-  const common = new Set([...first].filter((o) => rest.every((set) => set.has(o))));
-
-  const result: DecidedGame[] = [];
-  for (const g of s.games) {
-    for (const id of ids) {
-      if ((g.home === id && common.has(g.away)) || (g.away === id && common.has(g.home))) {
-        result.push(g);
-      }
-    }
-  }
-  return result;
+/** Opponents every tied club has played. The tied clubs themselves never count. */
+function commonOpponents(s: Season, ids: string[]): string[] {
+  const [first, ...rest] = ids.map((id) => standing(s, id).headToHead);
+  return [...first.keys()].filter((opp) => rest.every((played) => played.has(opp)));
 }
 
-function recordIn(team: string, games: DecidedGame[]): Record3 {
-  const rec: Record3 = [0, 0, 0];
-  for (const g of games) {
-    if (g.home !== team && g.away !== team) continue;
-    const w = winnerOf(g);
-    if (w === 'tie') rec[2]++;
-    else if ((w === 'home') === (g.home === team)) rec[0]++;
-    else rec[1]++;
-  }
-  return rec;
-}
-
-function netPointsIn(team: string, games: DecidedGame[]): number {
+/** Net points for a club over the games that pass the filter. */
+function netPointsIn(s: Season, team: string, counts: (opponent: string) => boolean): number {
   let net = 0;
-  for (const g of games) {
+  for (const g of s.games) {
     if (g.homeScore == null || g.awayScore == null) continue;
-    if (g.home === team) net += g.homeScore - g.awayScore;
-    else if (g.away === team) net += g.awayScore - g.homeScore;
+    if (g.home === team && counts(g.away)) net += g.homeScore - g.awayScore;
+    else if (g.away === team && counts(g.home)) net += g.awayScore - g.homeScore;
   }
   return net;
 }
 
-/** Rank in points scored plus rank in points allowed (lower is better). */
+/**
+ * Rank in points scored plus rank in points allowed (lower is better). Clubs
+ * level on points share a rank.
+ */
 function combinedRanking(s: Season, team: string, conferenceOnly: boolean): number {
-  const conf = s.teamById.get(team)?.conference;
-  if (conferenceOnly && !conf) return 999;
-  const pool = s.teams
-    .filter((t) => !conferenceOnly || t.conference === conf)
-    .map((t) => s.standings.get(t.id))
-    .filter((x): x is TeamStanding => !!x);
-
-  const pfRank = [...pool].sort((a, b) => b.pointsFor - a.pointsFor).findIndex((x) => x.teamId === team);
-  const paRank = [...pool].sort((a, b) => a.pointsAgainst - b.pointsAgainst).findIndex((x) => x.teamId === team);
-  return (pfRank < 0 ? 999 : pfRank + 1) + (paRank < 0 ? 999 : paRank + 1);
+  const conference = s.teamById.get(team)?.conference;
+  const me = standing(s, team);
+  let rank = 2;
+  for (const t of s.teams) {
+    if (conferenceOnly && t.conference !== conference) continue;
+    const other = s.standings.get(t.id);
+    if (!other) continue;
+    if (other.pointsFor > me.pointsFor) rank++;
+    if (other.pointsAgainst < me.pointsAgainst) rank++;
+  }
+  return rank;
 }
 
-function conferenceGames(s: Season, team: string): DecidedGame[] {
-  const conf = s.teamById.get(team)?.conference;
-  if (!conf) return [];
-  return s.games.filter((g) => {
-    const opp = g.home === team ? g.away : g.away === team ? g.home : null;
-    return opp !== null && s.teamById.get(opp)?.conference === conf;
+const coinToss = (s: Season, ids: string[]): string => ids[Math.floor(s.random() * ids.length)];
+
+// -----------------------------------------------------------------------------
+// Steps
+// -----------------------------------------------------------------------------
+
+const pctOf = (rec: Record3) => recordPct(rec[0], rec[1], rec[2]);
+
+const byDivisionRecord: Step = (s, ids) => keepBest(ids, (id) => standing(s, id).divisionPct);
+const byConferenceRecord: Step = (s, ids) => keepBest(ids, (id) => standing(s, id).conferencePct);
+const byStrengthOfVictory: Step = (s, ids) => keepBest(ids, (id) => standing(s, id).strengthOfVictory);
+const byStrengthOfSchedule: Step = (s, ids) => keepBest(ids, (id) => standing(s, id).strengthOfSchedule);
+const byConferenceRanking: Step = (s, ids) => keepBest(ids, (id) => combinedRanking(s, id, true), true);
+const byLeagueRanking: Step = (s, ids) => keepBest(ids, (id) => combinedRanking(s, id, false), true);
+const byNetPoints: Step = (s, ids) => keepBest(ids, (id) => standing(s, id).netPoints);
+
+/** Division step 1: best record in the games among the tied clubs. */
+const byHeadToHeadRecord: Step = (s, ids) => keepBest(ids, (id) => pctOf(recordAgainst(s, id, ids)));
+
+/**
+ * Wild card head-to-head. Two clubs: the better record between them, if they
+ * played. Three or more: only a sweep counts, where one club beat every other
+ * (it wins) or lost to every other (it drops out).
+ */
+const byHeadToHeadSweep: Step = (s, ids) => {
+  if (ids.length === 2) {
+    const [w, l, t] = h2hRecord(s, ids[0], ids[1]);
+    return w + l + t === 0 ? ids : byHeadToHeadRecord(s, ids);
+  }
+  const against = (id: string, test: (rec: Record3) => boolean) =>
+    ids.every((opp) => opp === id || test(h2hRecord(s, id, opp)));
+  const sweeper = ids.find((id) => against(id, ([w, l]) => w > 0 && l === 0));
+  if (sweeper) return [sweeper];
+  const swept = ids.find((id) => against(id, ([w, l]) => l > 0 && w === 0));
+  return swept ? ids.filter((id) => id !== swept) : ids;
+};
+
+/** Best record against common opponents. Wild cards need four such games per club. */
+const byCommonGames =
+  (minimumGames: number): Step =>
+  (s, ids) => {
+    const common = commonOpponents(s, ids);
+    const records = new Map(ids.map((id) => [id, recordAgainst(s, id, common)]));
+    for (const [w, l, t] of records.values()) if (w + l + t < minimumGames) return ids;
+    return keepBest(ids, (id) => pctOf(records.get(id)!));
+  };
+
+const byNetPointsInCommonGames: Step = (s, ids) => {
+  const common = new Set(commonOpponents(s, ids));
+  if (!common.size) return ids;
+  return keepBest(ids, (id) => netPointsIn(s, id, (opp) => common.has(opp)));
+};
+
+const byNetPointsInConferenceGames: Step = (s, ids) =>
+  keepBest(ids, (id) => {
+    const conference = s.teamById.get(id)?.conference;
+    return netPointsIn(s, id, (opp) => s.teamById.get(opp)?.conference === conference);
   });
+
+/** Clubs from the same division (NFL steps 1-10; 11 is net touchdowns). */
+const DIVISION_STEPS: Step[] = [
+  byHeadToHeadRecord,
+  byDivisionRecord,
+  byCommonGames(1),
+  byConferenceRecord,
+  byStrengthOfVictory,
+  byStrengthOfSchedule,
+  byConferenceRanking,
+  byLeagueRanking,
+  byNetPointsInCommonGames,
+  byNetPoints,
+];
+
+/** Clubs from different divisions, one per division (NFL steps 2-10 for three or more clubs). */
+const WILD_CARD_STEPS: Step[] = [
+  byHeadToHeadSweep,
+  byConferenceRecord,
+  byCommonGames(4),
+  byStrengthOfVictory,
+  byStrengthOfSchedule,
+  byConferenceRanking,
+  byLeagueRanking,
+  byNetPointsInConferenceGames,
+  byNetPoints,
+];
+
+/**
+ * The one club that wins a tie. Each time a step drops clubs, the rest go back
+ * to step 1; if no step separates them, a coin toss decides.
+ */
+function breakTie(s: Season, ids: string[], steps: Step[]): string {
+  let tied = ids;
+  restart: while (tied.length > 1) {
+    for (const step of steps) {
+      const alive = step(s, tied);
+      if (alive.length < tied.length) {
+        tied = alive;
+        continue restart;
+      }
+    }
+    return coinToss(s, tied);
+  }
+  return tied[0];
 }
 
-const coinToss = (s: Season, a: string, b: string) => (s.random() < 0.5 ? a : b);
+// -----------------------------------------------------------------------------
+// Ordering tied clubs
+// -----------------------------------------------------------------------------
 
-// -----------------------------------------------------------------------------
-// Two-team tiebreakers
-// -----------------------------------------------------------------------------
+/** Order clubs from one division, best first: pick a winner, then start over with the rest. */
+function rankDivisionTie(s: Season, ids: string[]): string[] {
+  const ordered: string[] = [];
+  let left = ids;
+  while (left.length > 1) {
+    const winner = breakTie(s, left, DIVISION_STEPS);
+    ordered.push(winner);
+    left = left.filter((id) => id !== winner);
+  }
+  return ordered.concat(left);
+}
+
+/**
+ * Order tied clubs from one conference, best first, stopping after `limit`.
+ *
+ * Clubs from the same division are ordered by the division tiebreaker first,
+ * and that order is kept. Each pick then compares only the best club left
+ * from each division.
+ */
+function rankWildCardTie(s: Season, ids: string[], limit = ids.length): string[] {
+  const byDivision = new Map<string, string[]>();
+  for (const id of ids) {
+    const division = s.teamById.get(id)?.division ?? '';
+    const list = byDivision.get(division);
+    if (list) list.push(id);
+    else byDivision.set(division, [id]);
+  }
+  const queues = [...byDivision.values()].map((group) => rankDivisionTie(s, group));
+
+  const ordered: string[] = [];
+  while (ordered.length < limit) {
+    const heads = queues.filter((q) => q.length).map((q) => q[0]);
+    if (!heads.length) break;
+    const winner = breakTie(s, heads, WILD_CARD_STEPS);
+    ordered.push(winner);
+    queues.find((q) => q[0] === winner)!.shift();
+  }
+  return ordered;
+}
+
+const idsOf = (tied: TeamStanding[]) => tied.map((x) => x.teamId);
 
 /** Winner of a tie between two teams in the same division. */
-export function breakDivisionTieTwo(s: Season, t1: TeamStanding, t2: TeamStanding): string {
-  const a = t1.teamId;
-  const b = t2.teamId;
+export const breakDivisionTieTwo = (s: Season, t1: TeamStanding, t2: TeamStanding): string =>
+  breakTie(s, [t1.teamId, t2.teamId], DIVISION_STEPS);
 
-  // 1. Head-to-head
-  const h2h = h2hRecord(s, a, b);
-  let r = better(recordPct(h2h[0], h2h[1], h2h[2]), recordPct(h2h[1], h2h[0], h2h[2]), a, b);
-  if (r) return r;
-
-  // 2. Division record
-  if ((r = better(t1.divisionPct, t2.divisionPct, a, b))) return r;
-
-  // 3. Common games (minimum 4)
-  const common = commonGames(s, [a, b]);
-  if (common.length >= 4) {
-    const ra = recordIn(a, common);
-    const rb = recordIn(b, common);
-    if ((r = better(recordPct(...ra), recordPct(...rb), a, b))) return r;
-  }
-
-  // 4. Conference record
-  if ((r = better(t1.conferencePct, t2.conferencePct, a, b))) return r;
-  // 5. Strength of victory
-  if ((r = better(t1.strengthOfVictory, t2.strengthOfVictory, a, b))) return r;
-  // 6. Strength of schedule
-  if ((r = better(t1.strengthOfSchedule, t2.strengthOfSchedule, a, b))) return r;
-  // 7. Combined ranking within the conference
-  if ((r = better(combinedRanking(s, a, true), combinedRanking(s, b, true), a, b, true))) return r;
-  // 8. Combined ranking among all teams
-  if ((r = better(combinedRanking(s, a, false), combinedRanking(s, b, false), a, b, true))) return r;
-  // 9. Net points in common games
-  if (common.length >= 4 && (r = better(netPointsIn(a, common), netPointsIn(b, common), a, b))) return r;
-  // 10. Net points in all games
-  if ((r = better(t1.netPoints, t2.netPoints, a, b))) return r;
-  // 11. Coin toss
-  return coinToss(s, a, b);
-}
-
-/** Winner of a tie between two teams from different divisions. */
-export function breakWildCardTieTwo(s: Season, t1: TeamStanding, t2: TeamStanding): string {
-  const a = t1.teamId;
-  const b = t2.teamId;
-  let r: string | null;
-
-  // 1. Head-to-head, if they played
-  const h2h = h2hRecord(s, a, b);
-  if (h2h[0] + h2h[1] + h2h[2] > 0) {
-    if ((r = better(recordPct(h2h[0], h2h[1], h2h[2]), recordPct(h2h[1], h2h[0], h2h[2]), a, b))) return r;
-  }
-
-  // 2. Conference record
-  if ((r = better(t1.conferencePct, t2.conferencePct, a, b))) return r;
-
-  // 3. Common games (minimum 4)
-  const common = commonGames(s, [a, b]);
-  if (common.length >= 4) {
-    const ra = recordIn(a, common);
-    const rb = recordIn(b, common);
-    if ((r = better(recordPct(...ra), recordPct(...rb), a, b))) return r;
-  }
-
-  // 4. Strength of victory
-  if ((r = better(t1.strengthOfVictory, t2.strengthOfVictory, a, b))) return r;
-  // 5. Strength of schedule
-  if ((r = better(t1.strengthOfSchedule, t2.strengthOfSchedule, a, b))) return r;
-  // 6. Combined ranking within the conference
-  if ((r = better(combinedRanking(s, a, true), combinedRanking(s, b, true), a, b, true))) return r;
-  // 7. Combined ranking among all teams
-  if ((r = better(combinedRanking(s, a, false), combinedRanking(s, b, false), a, b, true))) return r;
-  // 8. Net points in conference games
-  if ((r = better(netPointsIn(a, conferenceGames(s, a)), netPointsIn(b, conferenceGames(s, b)), a, b))) return r;
-  // 9. Net points in all games
-  if ((r = better(t1.netPoints, t2.netPoints, a, b))) return r;
-  // 10. Coin toss
-  return coinToss(s, a, b);
-}
-
-// -----------------------------------------------------------------------------
-// Ties of three or more teams
-// -----------------------------------------------------------------------------
-
-const pairOrder = (winner: string, pair: TeamStanding[]) => [winner, pair.find((x) => x.teamId !== winner)!.teamId];
+/** Winner of a tie between two teams for a wild card or a seed. */
+export const breakWildCardTieTwo = (s: Season, t1: TeamStanding, t2: TeamStanding): string =>
+  rankWildCardTie(s, [t1.teamId, t2.teamId], 1)[0];
 
 /** Order tied teams from the same division, best first. */
-export function breakDivisionTieMulti(s: Season, tied: TeamStanding[]): string[] {
-  if (tied.length <= 1) return tied.map((x) => x.teamId);
-  if (tied.length === 2) return pairOrder(breakDivisionTieTwo(s, tied[0], tied[1]), tied);
+export const breakDivisionTieMulti = (s: Season, tied: TeamStanding[]): string[] => rankDivisionTie(s, idsOf(tied));
 
-  const ids = tied.map((x) => x.teamId);
-  const sweeper = headToHeadSweep(s, ids);
-  if (sweeper) {
-    const rest = tied.filter((x) => x.teamId !== sweeper);
-    return [sweeper, ...breakDivisionTieMulti(s, rest)];
-  }
-
-  return [...tied].sort(byPctDesc).map((x) => x.teamId);
-}
-
-/** Order tied teams from different divisions, best first. */
-export function breakWildCardTieMulti(s: Season, tied: TeamStanding[]): string[] {
-  if (tied.length <= 1) return tied.map((x) => x.teamId);
-  if (tied.length === 2) return pairOrder(breakWildCardTieTwo(s, tied[0], tied[1]), tied);
-
-  // Only the best team from each division stays in the tie.
-  const byDivision = new Map<string, TeamStanding[]>();
-  for (const st of tied) {
-    const t = s.teamById.get(st.teamId)!;
-    const key = `${t.conference}_${t.division}`;
-    const list = byDivision.get(key);
-    if (list) list.push(st);
-    else byDivision.set(key, [st]);
-  }
-  const remaining = [...byDivision.values()].map((group) =>
-    group.length === 1 ? group[0] : s.standings.get(breakDivisionTieMulti(s, group)[0])!
-  );
-
-  if (remaining.length <= 2) return breakWildCardTieMulti(s, remaining);
-
-  return [...remaining]
-    .sort((x, y) => y.conferencePct - x.conferencePct || y.winPct - x.winPct)
-    .map((x) => x.teamId);
-}
+/** Order tied teams from the same conference, best first. */
+export const breakWildCardTieMulti = (s: Season, tied: TeamStanding[]): string[] => rankWildCardTie(s, idsOf(tied));
 
 // -----------------------------------------------------------------------------
 // Playoff picture
@@ -275,8 +289,7 @@ export function determineDivisionWinners(s: Season): Map<string, string> {
       if (!group.length) continue;
 
       const tiedForFirst = group.filter((x) => x.winPct === group[0].winPct);
-      const winner = tiedForFirst.length === 1 ? tiedForFirst[0].teamId : breakDivisionTieMulti(s, tiedForFirst)[0];
-      winners.set(`${conference}_${division}`, winner);
+      winners.set(`${conference}_${division}`, breakTie(s, idsOf(tiedForFirst), DIVISION_STEPS));
     }
   }
   return winners;
@@ -290,11 +303,10 @@ export function determineWildCards(s: Season, conference: string, divisionWinner
     .sort(byPctDesc);
 
   const picked: string[] = [];
-  for (let position = 0; position < 3 && position < pool.length; position++) {
-    const target = pool[position].winPct;
-    const tied = pool.filter((x) => x.winPct === target && !picked.includes(x.teamId));
-    if (!tied.length) continue;
-    picked.push(tied.length === 1 ? tied[0].teamId : breakWildCardTieMulti(s, tied)[0]);
+  for (let i = 0; i < pool.length && picked.length < 3; ) {
+    const tied = pool.filter((x) => x.winPct === pool[i].winPct);
+    picked.push(...rankWildCardTie(s, idsOf(tied), 3 - picked.length));
+    i += tied.length;
   }
   return picked;
 }
@@ -310,13 +322,10 @@ export function seedConference(s: Season, conference: string, divisionWinners: M
     .sort(byPctDesc);
 
   const ranked: string[] = [];
-  let remaining = winnerStandings;
-  while (remaining.length) {
-    const best = remaining[0].winPct;
-    const tied = remaining.filter((x) => x.winPct === best);
-    if (tied.length === 1) ranked.push(tied[0].teamId);
-    else ranked.push(...breakWildCardTieMulti(s, tied));
-    remaining = remaining.filter((x) => x.winPct < best);
+  for (let i = 0; i < winnerStandings.length; ) {
+    const tied = winnerStandings.filter((x) => x.winPct === winnerStandings[i].winPct);
+    ranked.push(...rankWildCardTie(s, idsOf(tied)));
+    i += tied.length;
   }
 
   const wildCards = determineWildCards(s, conference, new Set(divisionWinners.values()));
