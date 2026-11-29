@@ -5,7 +5,8 @@ import clsx from 'clsx';
 import { useSimulation } from '../context/SimulationContext';
 import { formatProbability } from '../lib/format';
 import { useTeamMap, type TeamMap } from '../lib/teams';
-import { PageHeader, Segmented, TeamBadge } from '../components/ui';
+import { provenPrizes, type Proven, type ProvenPrizes } from '../engine/paths';
+import { PageHeader, Segmented, SettledSlab, TeamBadge } from '../components/ui';
 import { SimulationBanners, SimulationRunner } from '../components/SimulationRunner';
 
 type SortKey = 'team' | keyof Omit<TeamSimulationStats, 'seed_probabilities'>;
@@ -26,8 +27,16 @@ export const Simulation = () => {
   });
   const [grouping, setGrouping] = React.useState<Grouping>('conference');
 
-  const { result } = useSimulation();
+  const { result, exactChecks } = useSimulation();
   const { teamMap } = useTeamMap();
+
+  /** What is certain for a team: from the records, or from the check of every remaining result. */
+  const provenOf = (teamId: string): ProvenPrizes | undefined => {
+    const path = result?.paths.teams[teamId];
+    if (!path) return undefined;
+    const conference = teamMap[teamId]?.conference;
+    return provenPrizes(path, teamId, exactChecks.find((c) => c.conference === conference)?.scenarios);
+  };
 
   const handleSort = (key: SortKey) => {
     setSortConfig(current => ({
@@ -82,8 +91,10 @@ export const Simulation = () => {
       {result && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-            <p className="text-sm text-mut">
-              Simulated {result.num_simulations.toLocaleString()} seasons in {result.execution_time.toFixed(2)}s
+            <p className="max-w-3xl text-sm text-mut">
+              Simulated {result.num_simulations.toLocaleString()} seasons in {result.execution_time.toFixed(2)}s.
+              Clinched, Eliminated and Out are certain, whatever the remaining games bring. A plain 100.0% or
+              0.0% is only what every simulated season gave.
             </p>
             <Segmented label="Group results by" options={GROUPINGS} value={grouping} onChange={setGrouping} />
           </div>
@@ -101,6 +112,7 @@ export const Simulation = () => {
                 name={group.name}
                 rows={group.rows}
                 teamMap={teamMap}
+                provenOf={provenOf}
                 sortConfig={sortConfig}
                 onSort={handleSort}
               />
@@ -120,12 +132,14 @@ const ResultsTable = ({
   name,
   rows,
   teamMap,
+  provenOf,
   sortConfig,
   onSort,
 }: {
   name: string;
   rows: [string, TeamSimulationStats][];
   teamMap: TeamMap;
+  provenOf: (teamId: string) => ProvenPrizes | undefined;
   sortConfig: SortConfig;
   onSort: (key: SortKey) => void;
 }) => (
@@ -155,6 +169,7 @@ const ResultsTable = ({
         <tbody>
           {rows.map(([teamId, stats]) => {
             const team = teamMap[teamId];
+            const proven = provenOf(teamId);
             return (
               <tr
                 key={teamId}
@@ -168,13 +183,13 @@ const ResultsTable = ({
                 </td>
                 <td className="display px-3 py-2 text-[21px]">{stats.average_wins.toFixed(1)}</td>
                 <td className="px-3 py-2">
-                  <ProbabilityBar value={stats.playoff_probability} />
+                  <ProbabilityBar value={stats.playoff_probability} proven={proven?.playoffs} outLabel="Eliminated" />
                 </td>
                 <td className="px-3 py-2">
-                  <ProbabilityBar value={stats.division_win_probability} />
+                  <ProbabilityBar value={stats.division_win_probability} proven={proven?.division} />
                 </td>
                 <td className="px-3 py-2">
-                  <ProbabilityBar value={stats.first_seed_probability} />
+                  <ProbabilityBar value={stats.first_seed_probability} proven={proven?.topSeed} />
                 </td>
               </tr>
             );
@@ -218,11 +233,33 @@ const SortHeader: React.FC<SortHeaderProps> = ({ label, sortKey, sortConfig, onS
   );
 };
 
-const ProbabilityBar = ({ value }: { value: number }) => (
-  <div className="flex items-center gap-2">
-    <div className="slant ml-1 h-2.5 min-w-[48px] flex-1 overflow-hidden bg-white/15">
-      <div className="h-full bg-brand" style={{ width: `${value * 100}%` }} />
+/**
+ * A probability as a bar and a number. Once the outcome is certain it shows a
+ * slab instead, so a proven result reads differently from a 100.0% or 0.0%
+ * that is only what the simulated seasons happened to give.
+ */
+const ProbabilityBar = ({
+  value,
+  proven,
+  outLabel = 'Out',
+}: {
+  value: number;
+  proven?: Proven;
+  outLabel?: string;
+}) =>
+  proven ? (
+    <div className="flex pl-1">
+      <SettledSlab
+        outcome={proven}
+        label={proven === 'clinched' ? 'Clinched' : outLabel}
+        className="flex-1"
+      />
     </div>
-    <span className="w-[52px] text-right font-semibold">{formatProbability(value)}</span>
-  </div>
-);
+  ) : (
+    <div className="flex items-center gap-2">
+      <div className="slant ml-1 h-2.5 min-w-[48px] flex-1 overflow-hidden bg-white/15">
+        <div className="h-full bg-brand" style={{ width: `${value * 100}%` }} />
+      </div>
+      <span className="w-[52px] text-right font-semibold">{formatProbability(value)}</span>
+    </div>
+  );

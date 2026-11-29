@@ -19,7 +19,7 @@ npm run build         # tsc -b + vite build -> frontend/dist
 npm run update-data   # refresh src/data/schedule.json from ESPN (needs network)
 ```
 
-Deploy: Cloudflare Workers Builds (root `frontend`, build `npm run build`, deploy `npx wrangler deploy`) or `npm run deploy`. Config in `frontend/wrangler.jsonc`.
+Deploy: merging to `main` deploys the live site automatically, through Cloudflare Workers Builds (root `frontend`, build `npm run build`, deploy `npx wrangler deploy`). `npm run deploy` does the same by hand. Config in `frontend/wrangler.jsonc`.
 
 ## Architecture Overview
 
@@ -35,6 +35,7 @@ Deploy: Cloudflare Workers Builds (root `frontend`, build `npm run build`, deplo
 - **Overrides**: count only when both scores are set; then they win over the real result (same rule in `engine/types.ts` and `lib/teams.ts` `effectiveScore`).
 - **Tiebreakers** follow the full NFL procedure for ties of any size (`engine/tiebreakers.ts`), except net touchdowns, which is skipped. Results must not depend on the order of `teams.json`; a test checks this. The old Python engine still uses a shortened procedure for 3+ team ties, so its numbers differ.
 - **Paths** (`engine/paths.ts`, `pages/Paths.tsx`): `simulateSeason` also returns `paths`: per team, playoff counts by final record (the "ladder") and by each remaining game's result. After the main run it simulates extra seasons with one team winning out or losing out; those only add to the first and last ladder rungs, never to the odds. "Clinched" and "Eliminated" come from `provenStatuses`, which uses win percentage only and must stay safe (never claim either unless the records force it); teams the simulation always or never put in are "All but in" / "All but out".
+- **Certain outcomes** replace the percentage with a slab (`SettledSlab` in `components/ui.tsx`): "Clinched", "Eliminated" (playoffs) or "Out" (division, #1 seed). They come from `provenPrizes` (`engine/paths.ts`): the records, or the exhaustive check for the playoff column. A 100.0% or 0.0% that is only what the simulation saw stays a plain number; never show the slab for those.
 - **Scenarios** (`engine/scenarios.ts`): per conference, for its next week with open games, the shortest lists of results that put a team in or out. "Clinches with" / "Eliminated with" are proven (by the records, or by the exhaustive check); "Simulated: always ..." only held in every simulated season, and each result in such a list must be statistically needed (`EXPECTED_EXCEPTIONS`) or coincidences get listed.
 - **Exhaustive check** (`engine/exhaustive.ts`): tries every win/loss result of a conference's open games (2^n seasons, no ties). It starts with a run at 22 games or fewer, is offered behind a button up to 28 (`EXACT_AUTO_GAMES` / `EXACT_MAX_GAMES` in `SimulationContext`), and is out of reach before that (about 300,000 seasons a second per worker). It uses only tiebreaker steps that wins and losses settle (`Season.undecided`); a tie that would need strength of victory or points is followed every way it could fall, and a team counts as in or out only if every way agrees. Results are cached per set of game results, not per run.
 - **Probabilities** are shown with `formatProbability` (`lib/format.ts`): `<0.1%` / `>99.9%` when a value is not exactly 0 or 1 but rounds to it.

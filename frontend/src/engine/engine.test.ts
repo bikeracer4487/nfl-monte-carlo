@@ -287,7 +287,14 @@ describe('provenStatuses', () => {
   it('proves nothing while every team can still catch every other', () => {
     // The leader is 3 wins clear with 7 games left.
     for (const status of prove(10, 7, { AFC_North_1: 3 }).values()) {
-      expect(status).toEqual({ clinched: false, clinchedDivision: false, eliminated: false });
+      expect(status).toEqual({
+        clinched: false,
+        clinchedDivision: false,
+        clinchedTopSeed: false,
+        eliminated: false,
+        noDivision: false,
+        noTopSeed: false,
+      });
     }
   });
 
@@ -296,17 +303,37 @@ describe('provenStatuses', () => {
     const level = prove(10, 2, { AFC_North_1: 10, AFC_North_2: 8, AFC_North_3: 7 });
     expect(level.get('AFC_North_1')).toMatchObject({ clinchedDivision: false });
     const clear = prove(10, 2, { AFC_North_1: 10, AFC_North_2: 7, AFC_North_3: 7 });
-    expect(clear.get('AFC_North_1')).toEqual({ clinched: true, clinchedDivision: true, eliminated: false });
+    expect(clear.get('AFC_North_1')).toMatchObject({ clinched: true, clinchedDivision: true, eliminated: false });
   });
 
   it('clinches a wild card when fewer than three other non-winners can catch up', () => {
     // North_2 (8-2) can lose the division to North_1. Besides North_1, only the
     // South pair can reach 8 wins, and one of those two must win the South.
     const wins = { AFC_North_1: 9, AFC_North_2: 8, AFC_South_1: 6, AFC_South_2: 6 };
-    expect(prove(10, 2, wins).get('AFC_North_2')).toEqual({ clinched: true, clinchedDivision: false, eliminated: false });
+    expect(prove(10, 2, wins).get('AFC_North_2')).toMatchObject({ clinched: true, clinchedDivision: false, eliminated: false });
     // Add two more South teams within reach: now three non-winners can catch North_2.
     const crowded = prove(10, 2, { ...wins, AFC_South_3: 6, AFC_South_4: 6 });
     expect(crowded.get('AFC_North_2')).toMatchObject({ clinched: false });
+  });
+
+  it('settles the division and the first seed on their own terms', () => {
+    // North_1 (10-0, 2 left) is out of reach of its division, but South_1 (9-1) can still match it.
+    const wins = { AFC_North_1: 10, AFC_North_2: 7, AFC_South_1: 9 };
+    const contested = prove(10, 2, wins);
+    expect(contested.get('AFC_North_1')).toMatchObject({ clinchedDivision: true, clinchedTopSeed: false, noTopSeed: false });
+    // North_2 tops out at 9 wins: no division title, so no first seed, but a wild card is open.
+    expect(contested.get('AFC_North_2')).toMatchObject({ noDivision: true, noTopSeed: true, eliminated: false });
+    // South_1 can still win its division and catch North_1.
+    expect(contested.get('AFC_South_1')).toMatchObject({ noDivision: false, noTopSeed: false });
+    // East_1 (0-10) can still win a weak division, but a team elsewhere is sure to finish above it.
+    expect(contested.get('AFC_East_1')).toMatchObject({ noDivision: false, noTopSeed: true });
+
+    // With South_1 a game further back, nobody can match North_1.
+    const clear = prove(10, 2, { ...wins, AFC_South_1: 7 });
+    expect(clear.get('AFC_North_1')).toMatchObject({ clinchedTopSeed: true });
+    // Level on wins is a tie the records cannot call.
+    const level = prove(10, 2, { ...wins, AFC_South_1: 8 });
+    expect(level.get('AFC_North_1')).toMatchObject({ clinchedTopSeed: false });
   });
 
   it('eliminates a team only when the division and three wild cards are out of reach', () => {
@@ -383,18 +410,28 @@ describe('paths', () => {
     const statuses = Object.values(paths.teams).map((x) => x.status);
     expect(statuses.filter((x) => x === 'clinched')).toHaveLength(14);
     expect(statuses.filter((x) => x === 'eliminated')).toHaveLength(18);
-    expect(Object.values(paths.teams).filter((x) => x.clinchedDivision)).toHaveLength(8);
+    const prizes = Object.values(paths.teams).map((x) => x.proven);
+    expect(prizes.filter((x) => x.playoffs === 'clinched')).toHaveLength(14);
+    expect(prizes.filter((x) => x.division === 'clinched')).toHaveLength(8);
+    expect(prizes.filter((x) => x.topSeed === 'clinched')).toHaveLength(2);
+    // Nothing is left open, and no team holds a prize without the one it depends on.
+    for (const x of prizes) {
+      expect([x.playoffs, x.division, x.topSeed]).not.toContain(null);
+      if (x.topSeed === 'clinched') expect(x.division).toBe('clinched');
+      if (x.division === 'clinched') expect(x.playoffs).toBe('clinched');
+    }
   });
 
   it('measures how a game moves a team', () => {
     // Two seasons in three the home team won; the team made the playoffs in most of those.
+    const open = { playoffs: null, division: null, topSeed: null };
     const paths: PathsData = {
       games: [{ id: 'g1', week: 13, home: 'A', away: 'B' }],
       homeWins: [6000],
       scenarios: {},
       teams: {
-        A: { status: 'alive', clinchedDivision: false, wins: 6, losses: 5, ties: 0, remaining: 1, playoffs: 5000, ladder: [], playoffsWhenHomeWon: [4500] },
-        C: { status: 'alive', clinchedDivision: false, wins: 6, losses: 5, ties: 0, remaining: 0, playoffs: 6000, ladder: [], playoffsWhenHomeWon: [3010] },
+        A: { status: 'alive', proven: open, wins: 6, losses: 5, ties: 0, remaining: 1, playoffs: 5000, ladder: [], playoffsWhenHomeWon: [4500] },
+        C: { status: 'alive', proven: open, wins: 6, losses: 5, ties: 0, remaining: 0, playoffs: 6000, ladder: [], playoffsWhenHomeWon: [3010] },
       },
     };
     const [own] = gameSwings(paths, 'A', 9000);

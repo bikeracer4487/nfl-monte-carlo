@@ -35,10 +35,20 @@ export interface LadderRung {
   playoffs: number;
 }
 
+/** What is certain about one prize: it is won, it cannot be won, or (null) it is still open. */
+export type Proven = 'clinched' | 'out' | null;
+
+/** What is certain for one team about each thing the odds are given for. */
+export interface ProvenPrizes {
+  playoffs: Proven;
+  division: Proven;
+  topSeed: Proven;
+}
+
 export interface TeamPath {
   status: PathStatus;
-  /** The division title is proven, not just a playoff spot. */
-  clinchedDivision: boolean;
+  /** What the records prove. Odds of 100% or 0% that are not listed here are only what the simulation saw. */
+  proven: ProvenPrizes;
   /** Record when the simulation ran. */
   wins: number;
   losses: number;
@@ -75,9 +85,16 @@ export const MIN_RUNG_SEASONS = 30;
 // -----------------------------------------------------------------------------
 
 export interface ProvenStatus {
+  /** A playoff spot. */
   clinched: boolean;
   clinchedDivision: boolean;
+  clinchedTopSeed: boolean;
+  /** No playoff spot. */
   eliminated: boolean;
+  /** Cannot win the division. */
+  noDivision: boolean;
+  /** Cannot be the conference's first seed. */
+  noTopSeed: boolean;
 }
 
 /**
@@ -145,11 +162,34 @@ export function provenStatuses(
     const clinched = clinchedDivision || wildCardRivals(canCatch) < 3;
     // Elimination takes a division rival sure to finish above, plus three
     // clubs that will not win a division sure to finish above.
-    const eliminated = sureAhead.has(team.division) && wildCardRivals(sureAhead) >= 3;
+    const noDivision = sureAhead.has(team.division);
+    const eliminated = noDivision && wildCardRivals(sureAhead) >= 3;
 
-    result.set(team.id, { clinched, clinchedDivision, eliminated });
+    // The first seed is the division winner with the best record. It is
+    // clinched when no club in the conference can match this one, and gone
+    // when any club is sure to finish above it: a division rival takes the
+    // division, and a club elsewhere means that division's winner is above too.
+    const clinchedTopSeed = canCatch.size === 0;
+    const noTopSeed = sureAhead.size > 0;
+
+    result.set(team.id, { clinched, clinchedDivision, clinchedTopSeed, eliminated, noDivision, noTopSeed });
   }
   return result;
+}
+
+/**
+ * What is certain for a team, with the exhaustive check's answer about the
+ * playoffs taking over from the records once it has run for the conference.
+ */
+export function provenPrizes(path: TeamPath, teamId: string, scenarios?: ConferenceScenarios): ProvenPrizes {
+  const exact = scenarios?.teams[teamId]?.exact;
+  const seasons = scenarios?.exact?.seasons;
+  if (!exact || !seasons) return path.proven;
+
+  const playoffs: Proven = exact.in === seasons ? 'clinched' : exact.out === seasons ? 'out' : null;
+  // No playoff spot means no division title and no first seed either.
+  if (playoffs === 'out') return { playoffs, division: 'out', topSeed: 'out' };
+  return { ...path.proven, playoffs };
 }
 
 // -----------------------------------------------------------------------------

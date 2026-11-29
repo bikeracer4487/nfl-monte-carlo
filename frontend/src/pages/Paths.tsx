@@ -6,6 +6,7 @@ import {
   MIN_RUNG_SEASONS,
   gameSwings,
   pathThresholds,
+  provenPrizes,
   type GameSwing,
   type PathStatus,
   type PathsData,
@@ -16,7 +17,7 @@ import type { Team } from '../lib/api';
 import { estimateSeconds } from '../lib/exhaustiveRunner';
 import { formatProbability } from '../lib/format';
 import { useTeamMap, type TeamMap } from '../lib/teams';
-import { PageHeader, PrimaryButton, Segmented, TeamBadge } from '../components/ui';
+import { PageHeader, PrimaryButton, Segmented, SettledSlab, TeamBadge } from '../components/ui';
 import { SimulationBanners, SimulationRunner } from '../components/SimulationRunner';
 
 const GROUPINGS = ['conference', 'division'] as const;
@@ -109,21 +110,25 @@ const describeAlive = (path: TeamPath): { getsIn: string; goesOut: string } => {
  * conference, that count is the answer; before then it is the simulation's.
  */
 const statusOf = (path: TeamPath, teamId: string, scenarios?: ConferenceScenarios): PathStatus => {
-  const exact = scenarios?.teams[teamId]?.exact;
-  if (!exact || !scenarios?.exact) return path.status;
-  if (exact.in === scenarios.exact.seasons) return 'clinched';
-  if (exact.out === scenarios.exact.seasons) return 'eliminated';
-  return 'alive';
+  const { playoffs } = provenPrizes(path, teamId, scenarios);
+  if (playoffs === 'clinched') return 'clinched';
+  if (playoffs === 'out') return 'eliminated';
+  return scenarios?.teams[teamId]?.exact ? 'alive' : path.status;
 };
 
 /** One sentence for a team whose seasons all ended the same way. */
 const describeSettled = (path: TeamPath, status: PathStatus, team?: Team): string => {
   const { ladder, remaining } = path;
   switch (status) {
-    case 'clinched':
-      return path.clinchedDivision && team
-        ? `Clinched the ${team.conference} ${team.division}. No remaining result can take it away.`
-        : 'Clinched a playoff spot. No remaining result can take it away.';
+    case 'clinched': {
+      const prize =
+        path.proven.topSeed === 'clinched' && team
+          ? `the ${team.conference}'s first seed`
+          : path.proven.division === 'clinched' && team
+          ? `the ${team.conference} ${team.division}`
+          : 'a playoff spot';
+      return `Clinched ${prize}. No remaining result can take it away.`;
+    }
     case 'eliminated':
       return remaining
         ? `Eliminated. Even ${winningOut(path)} (${recordAfter(path, remaining)}) cannot get them in.`
@@ -149,11 +154,10 @@ const describeSettled = (path: TeamPath, status: PathStatus, team?: Team): strin
 // Pieces of a team card
 // -----------------------------------------------------------------------------
 
+// Clinched and eliminated teams get a slab in place of their odds instead of a tag.
 const STATUS_TAGS: Partial<Record<PathStatus, { label: string; className: string }>> = {
-  clinched: { label: 'Clinched', className: 'bg-pos text-navy' },
   'always-in': { label: 'All but in', className: 'text-pos shadow-[inset_0_0_0_2px_var(--color-pos)]' },
   'always-out': { label: 'All but out', className: 'text-mut shadow-[inset_0_0_0_2px_var(--color-mut)]' },
-  eliminated: { label: 'Eliminated', className: 'bg-navy-deep text-mut' },
 };
 
 const StatusTag = ({ status }: { status: PathStatus }) => {
@@ -449,10 +453,20 @@ const TeamCard = ({
         <span className="pr-1">
           <StatusTag status={status} />
         </span>
-        <div className="text-right">
-          <div className="display text-[26px] tabular-nums">{playoffOdds(path, status, numSimulations)}</div>
-          <div className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-mut">Playoff odds</div>
-        </div>
+        {status === 'clinched' || status === 'eliminated' ? (
+          <span className="pr-1">
+            <SettledSlab
+              outcome={status === 'clinched' ? 'clinched' : 'out'}
+              label={status === 'clinched' ? 'Clinched' : 'Eliminated'}
+              size="large"
+            />
+          </span>
+        ) : (
+          <div className="text-right">
+            <div className="display text-[26px] tabular-nums">{playoffOdds(path, status, numSimulations)}</div>
+            <div className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-mut">Playoff odds</div>
+          </div>
+        )}
       </header>
 
       {lines ? (
