@@ -6,6 +6,7 @@
  * scores feed the points-based tiebreakers.
  */
 
+import { MIN_RUNG_SEASONS, provenStatuses, type LadderRung, type PathStatus, type PathsData } from './paths';
 import { calculateStandings } from './standings';
 import { determineDivisionWinners, seedConference, type Season } from './tiebreakers';
 import { CONFERENCES, toDecided, type DecidedGame, type Game, type Team } from './types';
@@ -27,6 +28,8 @@ export interface SimulationResult {
   /** Seconds. */
   execution_time: number;
   team_stats: Record<string, TeamSimulationStats>;
+  /** What each team needs: playoff rates by final record and by game result. */
+  paths: PathsData;
 }
 
 export interface SimulateOptions {
@@ -70,6 +73,20 @@ export function poisson(mean: number, random: () => number): number {
   return k;
 }
 
+const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, Math.round(value)));
+
+/**
+ * Winning out and losing out are rare in the main run when a team has many
+ * games left, so each is simulated directly until it has this many seasons.
+ */
+const endRungSeasons = (numSimulations: number) => clamp(numSimulations / 20, MIN_RUNG_SEASONS, 100);
+
+/**
+ * Seasons to try with a team winning out (or losing out) when the main run
+ * never saw it make (or miss) the playoffs, to look for a way it can happen.
+ */
+const searchSeasons = (numSimulations: number) => clamp(numSimulations / 5, 200, 5000);
+
 /**
  * Simulate the season many times and report playoff odds per team.
  *
@@ -103,51 +120,148 @@ export function simulateSeason(games: Game[], teams: Team[], options: SimulateOp
     teams.map((t) => [t.id, { wins: 0, playoffs: 0, division: 0, seeds: [0, 0, 0, 0, 0, 0, 0, 0] }])
   );
 
-  const progressEvery = Math.max(1, Math.floor(numSimulations / 100));
-  let lastPercent = -1;
+  // Path data. Teams are numbered for the per-season scratch arrays; games
+  // involving a team that is not in `teams` are simulated but not tracked.
+  const teamNumber = new Map(teams.map((t, i) => [t.id, i]));
+  const homeNumber = simulated.map((g) => teamNumber.get(g.home) ?? -1);
+  const awayNumber = simulated.map((g) => teamNumber.get(g.away) ?? -1);
+  const gamesLeft = teams.map(() => 0);
+  for (let i = 0; i < simulated.length; i++) {
+    if (homeNumber[i] >= 0) gamesLeft[homeNumber[i]]++;
+    if (awayNumber[i] >= 0) gamesLeft[awayNumber[i]]++;
+  }
+  const ladders: LadderRung[][] = gamesLeft.map((left) =>
+    Array.from({ length: left + 1 }, () => ({ seasons: 0, playoffs: 0 }))
+  );
+  const homeWinCounts = simulated.map(() => 0);
+  const playoffsWhenHomeWon = teams.map(() => simulated.map(() => 0));
+  // This season only: wins in the simulated games, and whether the home team won each.
+  const seasonWins = teams.map(() => 0);
+  const homeWon = simulated.map(() => false);
 
-  for (let sim = 0; sim < numSimulations; sim++) {
-    if (sim % progressEvery === 0) {
-      if (shouldCancel?.()) throw new SimulationCancelledError();
-      const pct = Math.floor((sim / numSimulations) * 100);
-      if (pct > lastPercent) {
-        onProgress?.(pct);
-        lastPercent = pct;
+  /**
+   * Play the remaining games and seed both conferences.
+   *
+   * @param forced A team number whose games are all decided by `forcedWin`
+   */
+  const playSeason = (forced = -1, forcedWin = false) => {
+    seasonWins.fill(0);
+    for (let i = 0; i < simulated.length; i++) {
+      const g = simulated[i];
+      let homeWins = random() < 0.5;
+      if (forced >= 0) {
+        if (homeNumber[i] === forced) homeWins = forcedWin;
+        else if (awayNumber[i] === forced) homeWins = !forcedWin;
       }
-    }
-
-    for (const g of simulated) {
-      const homeWins = random() < 0.5;
       let home = poisson(POINTS_MEAN, random);
       let away = poisson(POINTS_MEAN, random);
       if (homeWins && away >= home) home = away + 1;
       else if (!homeWins && home >= away) away = home + 1;
       g.homeScore = home;
       g.awayScore = away;
+
+      homeWon[i] = homeWins;
+      const winner = homeWins ? homeNumber[i] : awayNumber[i];
+      if (winner >= 0) seasonWins[winner]++;
     }
 
     const standings = calculateStandings(seasonGames, teams);
     const season: Season = { games: seasonGames, teams, teamById, standings, random };
+    const divisionWinners = determineDivisionWinners(season);
+    const seeds = CONFERENCES.map((conference) => seedConference(season, conference, divisionWinners));
+    return { standings, divisionWinners, seeds };
+  };
+
+  // The main run fills 0-90% of the progress bar; the extra seasons for the
+  // ends of each ladder take the rest.
+  const MAIN_SHARE = 90;
+  const progressEvery = Math.max(1, Math.floor(numSimulations / 100));
+  let lastPercent = -1;
+  const report = (percent: number) => {
+    if (percent > lastPercent) {
+      onProgress?.(percent);
+      lastPercent = percent;
+    }
+  };
+
+  for (let sim = 0; sim < numSimulations; sim++) {
+    if (sim % progressEvery === 0) {
+      if (shouldCancel?.()) throw new SimulationCancelledError();
+      report(Math.floor((sim / numSimulations) * MAIN_SHARE));
+    }
+
+    const { standings, divisionWinners, seeds } = playSeason();
 
     for (const [id, st] of standings) counts.get(id)!.wins += st.wins;
-
-    const divisionWinners = determineDivisionWinners(season);
     for (const id of divisionWinners.values()) counts.get(id)!.division++;
 
-    for (const conference of CONFERENCES) {
-      seedConference(season, conference, divisionWinners).forEach((id, i) => {
+    for (let i = 0; i < simulated.length; i++) if (homeWon[i]) homeWinCounts[i]++;
+    for (let t = 0; t < teams.length; t++) ladders[t][seasonWins[t]].seasons++;
+
+    for (const conferenceSeeds of seeds) {
+      conferenceSeeds.forEach((id, i) => {
         const c = counts.get(id)!;
         c.playoffs++;
         c.seeds[i + 1]++;
+
+        const t = teamNumber.get(id)!;
+        ladders[t][seasonWins[t]].playoffs++;
+        const whenHomeWon = playoffsWhenHomeWon[t];
+        for (let g = 0; g < simulated.length; g++) if (homeWon[g]) whenHomeWon[g]++;
       });
     }
   }
 
-  onProgress?.(100);
-
+  // Clinched and eliminated, where the records prove it.
   const n = numSimulations;
+  const current = calculateStandings(decided, teams);
+  const proven = provenStatuses(teams, current, new Map(teams.map((t, i) => [t.id, gamesLeft[i]])));
+  // With no games left the main run is the answer (a coin toss can still split it).
+  const seasonOver = simulated.length === 0 && n > 0;
+
+  // Extra seasons with one team winning out, then losing out. They give the
+  // ends of its ladder enough seasons to read, and for a team the main run
+  // always or never put in the playoffs they look for a season that goes the
+  // other way. Teams go in id order so the result does not depend on the
+  // order of `teams`.
+  const order = teams.map((_, i) => i).sort((a, b) => (teams[a].id < teams[b].id ? -1 : 1));
+  const plan: { team: number; win: boolean; seasons: number }[] = [];
+  for (const t of order) {
+    const id = teams[t].id;
+    const { clinched, eliminated } = proven.get(id)!;
+    if (!gamesLeft[t] || clinched || eliminated || !n) continue;
+    const made = counts.get(id)!.playoffs;
+    for (const win of [true, false]) {
+      const rung = ladders[t][win ? gamesLeft[t] : 0];
+      const searching = win ? made === 0 : made === n;
+      const wanted = searching ? searchSeasons(n) : endRungSeasons(n);
+      if (rung.seasons < wanted) plan.push({ team: t, win, seasons: wanted - rung.seasons });
+    }
+  }
+
+  const extraTotal = plan.reduce((sum, p) => sum + p.seasons, 0);
+  let extraDone = 0;
+  for (const { team, win, seasons } of plan) {
+    const rung = ladders[team][win ? gamesLeft[team] : 0];
+    const id = teams[team].id;
+    for (let i = 0; i < seasons; i++, extraDone++) {
+      if (extraDone % progressEvery === 0) {
+        if (shouldCancel?.()) throw new SimulationCancelledError();
+        report(MAIN_SHARE + Math.floor((extraDone / extraTotal) * (100 - MAIN_SHARE)));
+      }
+      const { seeds } = playSeason(team, win);
+      rung.seasons++;
+      if (seeds.some((conferenceSeeds) => conferenceSeeds.includes(id))) rung.playoffs++;
+    }
+  }
+
+  report(100);
+
   const team_stats: Record<string, TeamSimulationStats> = {};
-  for (const [id, c] of counts) {
+  const pathTeams: PathsData['teams'] = {};
+  teams.forEach((team, t) => {
+    const id = team.id;
+    const c = counts.get(id)!;
     const seed_probabilities: Record<number, number> = {};
     for (let seed = 1; seed <= 7; seed++) seed_probabilities[seed] = n ? c.seeds[seed] / n : 0;
     team_stats[id] = {
@@ -157,11 +271,39 @@ export function simulateSeason(games: Game[], teams: Team[], options: SimulateOp
       average_wins: n ? c.wins / n : 0,
       seed_probabilities,
     };
-  }
+
+    const ladder = ladders[t];
+    const madeIt = ladder.some((rung) => rung.playoffs > 0);
+    const missed = ladder.some((rung) => rung.playoffs < rung.seasons);
+    const proof = proven.get(id)!;
+    let status: PathStatus = 'alive';
+    if (proof.clinched || (seasonOver && !missed)) status = 'clinched';
+    else if (proof.eliminated || (seasonOver && !madeIt)) status = 'eliminated';
+    else if (n && !missed) status = 'always-in';
+    else if (n && !madeIt) status = 'always-out';
+
+    const st = current.get(id)!;
+    pathTeams[id] = {
+      status,
+      clinchedDivision: proof.clinchedDivision || (seasonOver && c.division === n),
+      wins: st.wins,
+      losses: st.losses,
+      ties: st.ties,
+      remaining: gamesLeft[t],
+      playoffs: c.playoffs,
+      ladder,
+      playoffsWhenHomeWon: playoffsWhenHomeWon[t],
+    };
+  });
 
   return {
     num_simulations: n,
     execution_time: (performance.now() - started) / 1000,
     team_stats,
+    paths: {
+      games: remaining.map((g) => ({ id: g.id, week: g.week, home: g.home_team_id, away: g.away_team_id })),
+      homeWins: homeWinCounts,
+      teams: pathTeams,
+    },
   };
 }

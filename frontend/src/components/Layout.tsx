@@ -90,10 +90,11 @@ export const Layout = () => {
           </div>
         </div>
 
-        <nav className="flex gap-1.5 pl-1" aria-label="Sections">
+        <nav className="flex flex-wrap gap-1.5 pl-1" aria-label="Sections">
           <NavTab to="/" label="Standings" />
           <NavTab to="/schedule" label="Schedule" />
           <NavTab to="/simulation" label="Simulation" />
+          <NavTab to="/paths" label="Paths" />
         </nav>
 
         <div className="ml-auto text-right text-xs text-mut">

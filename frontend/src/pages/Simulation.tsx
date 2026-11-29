@@ -1,12 +1,12 @@
 import React from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { getScheduleStatus, type TeamSimulationStats } from '../lib/api';
-import { Play, Loader2, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import type { TeamSimulationStats } from '../lib/api';
+import { ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import clsx from 'clsx';
 import { useSimulation } from '../context/SimulationContext';
 import { formatProbability } from '../lib/format';
 import { useTeamMap, type TeamMap } from '../lib/teams';
-import { Banner, PageHeader, PrimaryButton, Segmented, TeamBadge } from '../components/ui';
+import { PageHeader, Segmented, TeamBadge } from '../components/ui';
+import { SimulationBanners, SimulationRunner } from '../components/SimulationRunner';
 
 type SortKey = 'team' | keyof Omit<TeamSimulationStats, 'seed_probabilities'>;
 type SortDirection = 'asc' | 'desc';
@@ -20,31 +20,14 @@ const GROUPINGS = ['conference', 'division'] as const;
 type Grouping = (typeof GROUPINGS)[number];
 
 export const Simulation = () => {
-  const [numSimulations, setNumSimulations] = React.useState(10000);
   const [sortConfig, setSortConfig] = React.useState<SortConfig>({
     key: 'playoff_probability',
     direction: 'desc'
   });
   const [grouping, setGrouping] = React.useState<Grouping>('conference');
 
-  const {
-    result,
-    jobData,
-    jobError,
-    simulatedAt,
-    startSimulation,
-    cancelSimulation,
-  } = useSimulation();
-
+  const { result } = useSimulation();
   const { teamMap } = useTeamMap();
-
-  const { data: scheduleStatus } = useQuery({
-    queryKey: ['scheduleStatus'],
-    queryFn: getScheduleStatus,
-  });
-
-  const isJobActive = jobData?.status === 'running';
-  const progressValue = jobData ? jobData.progress ?? 0 : 0;
 
   const handleSort = (key: SortKey) => {
     setSortConfig(current => ({
@@ -89,120 +72,12 @@ export const Simulation = () => {
     [sortedData, teamMap, grouping]
   );
 
-  const isOutOfDate = React.useMemo(() => {
-    if (!result || !simulatedAt || !scheduleStatus?.last_updated) return false;
-    const lastUpdate = new Date(scheduleStatus.last_updated);
-    return lastUpdate > simulatedAt;
-  }, [result, simulatedAt, scheduleStatus]);
-
   return (
     <div className="p-8">
       <PageHeader title="Simulation" />
 
-      {scheduleStatus?.has_overrides && <Banner tone="info">Custom schedule overrides active</Banner>}
-
-      {isOutOfDate && (
-        <Banner tone="warn">Results out of date due to schedule changes. Run a new simulation.</Banner>
-      )}
-
-      <div className="mb-8 bg-panel p-5">
-        <div className="flex flex-wrap items-end gap-5">
-          <div className="max-w-xs flex-1">
-            <label htmlFor="num-simulations" className="mb-2 block text-xs font-medium text-mut">
-              Number of simulations
-            </label>
-            <select
-              id="num-simulations"
-              value={numSimulations}
-              onChange={(e) => setNumSimulations(Number(e.target.value))}
-              className="w-full border border-white/25 bg-navy-deep px-3 py-2 text-white focus:border-white"
-            >
-              <option value={1000}>1,000 (Fast)</option>
-              <option value={10000}>10,000 (Standard)</option>
-              <option value={100000}>100,000 (High Precision)</option>
-            </select>
-          </div>
-
-          <div className="flex items-center gap-4 pl-1">
-            <PrimaryButton
-              onClick={() => startSimulation(numSimulations)}
-              disabled={isJobActive}
-              className="min-w-[200px]"
-            >
-              {isJobActive ? (
-                <>
-                  <Loader2 className="animate-spin" size={20} />
-                  Simulating...
-                </>
-              ) : (
-                <>
-                  <Play size={20} />
-                  Run simulation
-                </>
-              )}
-            </PrimaryButton>
-            {isJobActive && (
-              <button
-                type="button"
-                onClick={() => cancelSimulation()}
-                className="border border-white/25 px-4 py-2 font-medium text-white transition-colors hover:border-neg hover:text-neg disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Cancel
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {jobError && (
-        <div className="mb-6 border-l-4 border-neg bg-panel px-4 py-3 text-sm font-medium text-neg">
-          {jobError}
-        </div>
-      )}
-
-      {jobData && jobData.status !== 'completed' && (
-        <div className="mb-8 space-y-3 bg-panel p-5">
-          <div className="flex items-center gap-3">
-            {isJobActive ? <Loader2 className="animate-spin text-white" size={24} /> : null}
-            <div>
-              <h3 className="display text-xl">
-                {jobData.status === 'cancelled'
-                  ? 'Simulation cancelled'
-                  : jobData.status === 'error'
-                  ? 'Simulation failed'
-                  : 'Simulation in progress'}
-              </h3>
-              <p className="mt-1 text-sm text-mut">
-                {jobData.message ||
-                  `Status: ${jobData.status.charAt(0).toUpperCase()}${jobData.status.slice(1)}`}
-              </p>
-              {isJobActive && (
-                <p className="mt-1 text-xs text-mut">
-                  Running {jobData.num_simulations.toLocaleString()} simulations.{' '}
-                  {jobData.num_simulations >= 100000
-                    ? 'This may take a few minutes.'
-                    : 'This may take a few seconds.'}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {isJobActive && (
-            <div>
-              <div className="mb-2 flex items-center justify-between text-xs text-mut">
-                <span>Progress</span>
-                <span className="tabular-nums">{progressValue}%</span>
-              </div>
-              <div className="slant mx-1 h-2.5 overflow-hidden bg-white/15">
-                <div
-                  className="h-full bg-brand transition-all duration-300"
-                  style={{ width: `${progressValue}%` }}
-                />
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+      <SimulationBanners />
+      <SimulationRunner />
 
       {result && (
         <div className="space-y-4">

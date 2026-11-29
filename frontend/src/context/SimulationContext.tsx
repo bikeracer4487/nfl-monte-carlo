@@ -23,6 +23,9 @@ interface SimulationContextType {
   jobData: SimulationJob | null;
   jobError: string | null;
   simulatedAt: Date | null;
+  /** Seasons the next run will simulate. Shared by every page with a run button. */
+  numSimulations: number;
+  setNumSimulations: (next: number) => void;
   startSimulation: (numSimulations: number) => Promise<void>;
   cancelSimulation: () => Promise<void>;
   clearResult: () => void;
@@ -45,6 +48,7 @@ export const SimulationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [jobData, setJobData] = useState<SimulationJob | null>(null);
   const [jobError, setJobError] = useState<string | null>(null);
   const [simulatedAt, setSimulatedAt] = useState<Date | null>(null);
+  const [numSimulations, setNumSimulations] = useState(10000);
   const workerRef = useRef<Worker | null>(null);
 
   const stopWorker = () => {
@@ -119,6 +123,8 @@ export const SimulationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         jobData,
         jobError,
         simulatedAt,
+        numSimulations,
+        setNumSimulations,
         startSimulation,
         cancelSimulation,
         clearResult,
