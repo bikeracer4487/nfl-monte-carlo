@@ -6,7 +6,8 @@
  * scores feed the points-based tiebreakers.
  */
 
-import { MIN_RUNG_SEASONS, provenStatuses, type LadderRung, type PathStatus, type PathsData } from './paths';
+import { MIN_RUNG_SEASONS, provenStatuses, type LadderRung, type PathGame, type PathStatus, type PathsData } from './paths';
+import { MAX_WEEK_GAMES, recordScenarios, simulatedScenarios, weekGames, type ConferenceScenarios } from './scenarios';
 import { calculateStandings } from './standings';
 import { determineDivisionWinners, seedConference, type Season } from './tiebreakers';
 import { CONFERENCES, toDecided, type DecidedGame, type Game, type Team } from './types';
@@ -139,6 +140,30 @@ export function simulateSeason(games: Game[], teams: Team[], options: SimulateOp
   const seasonWins = teams.map(() => 0);
   const homeWon = simulated.map(() => false);
 
+  // Per conference: its next week's open games, and for each way those went
+  // (bit i set = home team won game i), the seasons and each team's playoff seasons.
+  const openGames: PathGame[] = remaining.map((g) => ({
+    id: g.id,
+    week: g.week,
+    home: g.home_team_id,
+    away: g.away_team_id,
+  }));
+  const weeks = CONFERENCES.map((conference) => {
+    const next = weekGames(openGames, teams, conference);
+    const games = next && next.games.length <= MAX_WEEK_GAMES ? next.games : [];
+    const combinations = 2 ** games.length;
+    return {
+      conference,
+      week: next?.week ?? 0,
+      games,
+      gameNumbers: games.map((g) => openGames.indexOf(g)),
+      seasons: new Uint32Array(combinations),
+      playoffs: new Map(
+        teams.filter((t) => t.conference === conference).map((t) => [t.id, new Uint32Array(combinations)])
+      ),
+    };
+  });
+
   /**
    * Play the remaining games and seed both conferences.
    *
@@ -198,7 +223,14 @@ export function simulateSeason(games: Game[], teams: Team[], options: SimulateOp
     for (let i = 0; i < simulated.length; i++) if (homeWon[i]) homeWinCounts[i]++;
     for (let t = 0; t < teams.length; t++) ladders[t][seasonWins[t]].seasons++;
 
-    for (const conferenceSeeds of seeds) {
+    seeds.forEach((conferenceSeeds, conferenceNumber) => {
+      const week = weeks[conferenceNumber];
+      let combination = 0;
+      week.gameNumbers.forEach((g, bit) => {
+        if (homeWon[g]) combination |= 1 << bit;
+      });
+      week.seasons[combination]++;
+
       conferenceSeeds.forEach((id, i) => {
         const c = counts.get(id)!;
         c.playoffs++;
@@ -208,8 +240,9 @@ export function simulateSeason(games: Game[], teams: Team[], options: SimulateOp
         ladders[t][seasonWins[t]].playoffs++;
         const whenHomeWon = playoffsWhenHomeWon[t];
         for (let g = 0; g < simulated.length; g++) if (homeWon[g]) whenHomeWon[g]++;
+        week.playoffs.get(id)![combination]++;
       });
-    }
+    });
   }
 
   // Clinched and eliminated, where the records prove it.
@@ -257,6 +290,23 @@ export function simulateSeason(games: Game[], teams: Team[], options: SimulateOp
 
   report(100);
 
+  // This week's scenarios: those the records prove, then those every simulated season agreed on.
+  const leftById = new Map(teams.map((t, i) => [t.id, gamesLeft[i]]));
+  const scenarios: Record<string, ConferenceScenarios> = {};
+  for (const week of weeks) {
+    const fromRecords = recordScenarios(teams, week.conference, current, leftById, week.games);
+    const fromSeasons = simulatedScenarios(week.games, week.seasons, week.playoffs, fromRecords);
+    const byTeam: ConferenceScenarios['teams'] = {};
+    for (const id of week.playoffs.keys()) byTeam[id] = { ...fromRecords[id], ...fromSeasons[id] };
+    scenarios[week.conference] = {
+      conference: week.conference,
+      week: week.week,
+      games: week.games,
+      method: 'records',
+      teams: byTeam,
+    };
+  }
+
   const team_stats: Record<string, TeamSimulationStats> = {};
   const pathTeams: PathsData['teams'] = {};
   teams.forEach((team, t) => {
@@ -301,9 +351,10 @@ export function simulateSeason(games: Game[], teams: Team[], options: SimulateOp
     execution_time: (performance.now() - started) / 1000,
     team_stats,
     paths: {
-      games: remaining.map((g) => ({ id: g.id, week: g.week, home: g.home_team_id, away: g.away_team_id })),
+      games: openGames,
       homeWins: homeWinCounts,
       teams: pathTeams,
+      scenarios,
     },
   };
 }

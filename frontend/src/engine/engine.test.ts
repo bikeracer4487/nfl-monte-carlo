@@ -391,6 +391,7 @@ describe('paths', () => {
     const paths: PathsData = {
       games: [{ id: 'g1', week: 13, home: 'A', away: 'B' }],
       homeWins: [6000],
+      scenarios: {},
       teams: {
         A: { status: 'alive', clinchedDivision: false, wins: 6, losses: 5, ties: 0, remaining: 1, playoffs: 5000, ladder: [], playoffsWhenHomeWon: [4500] },
         C: { status: 'alive', clinchedDivision: false, wins: 6, losses: 5, ties: 0, remaining: 0, playoffs: 6000, ladder: [], playoffsWhenHomeWon: [3010] },

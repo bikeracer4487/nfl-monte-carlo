@@ -56,6 +56,7 @@ export const SimulationRunner = () => {
               <option value={1000}>1,000 (Fast)</option>
               <option value={10000}>10,000 (Standard)</option>
               <option value={100000}>100,000 (High Precision)</option>
+              <option value={1000000}>1,000,000 (Maximum)</option>
             </select>
           </div>
 
@@ -115,8 +116,10 @@ export const SimulationRunner = () => {
               {isJobActive && (
                 <p className="mt-1 text-xs text-mut">
                   Running {jobData.num_simulations.toLocaleString()} simulations.{' '}
-                  {jobData.num_simulations >= 100000
-                    ? 'This may take a few minutes.'
+                  {jobData.num_simulations >= 1000000
+                    ? 'This may take several minutes.'
+                    : jobData.num_simulations >= 100000
+                    ? 'This may take up to a minute.'
                     : 'This may take a few seconds.'}
                 </p>
               )}

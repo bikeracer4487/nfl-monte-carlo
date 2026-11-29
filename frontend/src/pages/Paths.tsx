@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { ChevronDown } from 'lucide-react';
-import { useSimulation } from '../context/SimulationContext';
+import { EXACT_MAX_GAMES, useSimulation, type ExactCheck } from '../context/SimulationContext';
 import {
   MIN_RUNG_SEASONS,
   gameSwings,
@@ -11,10 +11,12 @@ import {
   type PathsData,
   type TeamPath,
 } from '../engine/paths';
+import type { ConferenceScenarios, Scenario, ScenarioList } from '../engine/scenarios';
 import type { Team } from '../lib/api';
+import { estimateSeconds } from '../lib/exhaustiveRunner';
 import { formatProbability } from '../lib/format';
 import { useTeamMap, type TeamMap } from '../lib/teams';
-import { PageHeader, Segmented, TeamBadge } from '../components/ui';
+import { PageHeader, PrimaryButton, Segmented, TeamBadge } from '../components/ui';
 import { SimulationBanners, SimulationRunner } from '../components/SimulationRunner';
 
 const GROUPINGS = ['conference', 'division'] as const;
@@ -49,9 +51,9 @@ const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
  * Playoff odds from the main run. A team seen both in and out of the playoffs
  * never reads as a flat 0% or 100%, even if the main run alone came out that way.
  */
-const playoffOdds = (path: TeamPath, numSimulations: number): string => {
+const playoffOdds = (path: TeamPath, status: PathStatus, numSimulations: number): string => {
   const odds = numSimulations ? path.playoffs / numSimulations : 0;
-  if (path.status !== 'alive') return formatProbability(odds);
+  if (status !== 'alive') return formatProbability(odds);
   return formatProbability(Math.min(1 - 1e-9, Math.max(1e-9, odds)));
 };
 
@@ -102,10 +104,22 @@ const describeAlive = (path: TeamPath): { getsIn: string; goesOut: string } => {
   return { getsIn, goesOut };
 };
 
-/** One sentence for a team whose simulated seasons all ended the same way. */
-const describeSettled = (path: TeamPath, team?: Team): string => {
+/**
+ * Where a team stands. Once every remaining result has been tried for its
+ * conference, that count is the answer; before then it is the simulation's.
+ */
+const statusOf = (path: TeamPath, teamId: string, scenarios?: ConferenceScenarios): PathStatus => {
+  const exact = scenarios?.teams[teamId]?.exact;
+  if (!exact || !scenarios?.exact) return path.status;
+  if (exact.in === scenarios.exact.seasons) return 'clinched';
+  if (exact.out === scenarios.exact.seasons) return 'eliminated';
+  return 'alive';
+};
+
+/** One sentence for a team whose seasons all ended the same way. */
+const describeSettled = (path: TeamPath, status: PathStatus, team?: Team): string => {
   const { ladder, remaining } = path;
-  switch (path.status) {
+  switch (status) {
     case 'clinched':
       return path.clinchedDivision && team
         ? `Clinched the ${team.conference} ${team.division}. No remaining result can take it away.`
@@ -232,6 +246,111 @@ const SwingTable = ({ title, rows }: { title: string; rows: SwingRow[] }) => (
   </table>
 );
 
+/** "Beat DEN + LV over KC": the team's own game first, then the others in schedule order. */
+const describeScenario = (scenario: Scenario, games: PathsData['games'], teamId: string, teamMap: TeamMap): string => {
+  const name = (id: string) => teamMap[id]?.abbreviation ?? id;
+  const parts = scenario.results.map(({ game, homeWins }) => {
+    const { home, away } = games[game];
+    if (home === teamId) return { own: true, text: homeWins ? `Beat ${name(away)}` : `Lose to ${name(away)}` };
+    if (away === teamId) return { own: true, text: homeWins ? `Lose at ${name(home)}` : `Win at ${name(home)}` };
+    return { own: false, text: homeWins ? `${name(home)} over ${name(away)}` : `${name(away)} over ${name(home)}` };
+  });
+  return [...parts.filter((p) => p.own), ...parts.filter((p) => !p.own)].map((p) => p.text).join(' + ');
+};
+
+const ScenarioRows = ({
+  title,
+  tone,
+  list,
+  games,
+  teamId,
+  teamMap,
+}: {
+  title: string;
+  tone: 'pos' | 'neg';
+  list: ScenarioList;
+  games: PathsData['games'];
+  teamId: string;
+  teamMap: TeamMap;
+}) => {
+  if (!list.scenarios.length) return null;
+  // Scenarios that start with the team's own game read first.
+  const own = (scenario: Scenario) =>
+    scenario.results.some(({ game }) => games[game].home === teamId || games[game].away === teamId);
+  const ordered = [...list.scenarios.filter(own), ...list.scenarios.filter((s) => !own(s))];
+  return (
+    <>
+      <dt className={clsx('font-semibold', tone === 'pos' ? 'text-pos' : 'text-neg')}>{title}</dt>
+      <dd>
+        <ul className="space-y-1">
+          {ordered.map((scenario, i) => (
+            <li key={i}>
+              {describeScenario(scenario, games, teamId, teamMap)}
+              {scenario.seasons !== undefined && (
+                <span className="text-mut"> ({scenario.seasons.toLocaleString()} seasons)</span>
+              )}
+            </li>
+          ))}
+          {list.more > 0 && (
+            <li className="text-mut">
+              and {list.more} more {list.more === 1 ? 'way' : 'ways'}
+            </li>
+          )}
+        </ul>
+      </dd>
+    </>
+  );
+};
+
+/** This week's results that put the team in, or out. */
+const WeekScenarios = ({
+  teamId,
+  scenarios,
+  teamMap,
+}: {
+  teamId: string;
+  scenarios: ConferenceScenarios;
+  teamMap: TeamMap;
+}) => {
+  const mine = scenarios.teams[teamId];
+  if (!mine || !scenarios.games.length) return null;
+  const exhaustive = scenarios.method === 'exhaustive';
+  const lists = [mine.clinch, mine.eliminate, mine.likelyClinch, mine.likelyEliminate];
+  const any = lists.some((list) => list.scenarios.length > 0);
+  const total = scenarios.exact?.seasons ?? 0;
+
+  return (
+    <div>
+      <h4 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-mut">
+        Week {scenarios.week} scenarios, {exhaustive ? 'every result checked' : 'from the records'}
+      </h4>
+      {any ? (
+        <dl className="grid grid-cols-1 gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[auto_1fr]">
+          <ScenarioRows title="Clinches with" tone="pos" list={mine.clinch} games={scenarios.games} teamId={teamId} teamMap={teamMap} />
+          <ScenarioRows title="Eliminated with" tone="neg" list={mine.eliminate} games={scenarios.games} teamId={teamId} teamMap={teamMap} />
+          <ScenarioRows title="Simulated: always in with" tone="pos" list={mine.likelyClinch} games={scenarios.games} teamId={teamId} teamMap={teamMap} />
+          <ScenarioRows title="Simulated: always out with" tone="neg" list={mine.likelyEliminate} games={scenarios.games} teamId={teamId} teamMap={teamMap} />
+        </dl>
+      ) : (
+        <p className="text-sm text-mut">
+          {exhaustive
+            ? 'No set of results this week clinches a spot or eliminates them.'
+            : 'No set of results this week is proven to clinch a spot or eliminate them.'}
+        </p>
+      )}
+      {mine.exact && total > 0 && (
+        <p className="mt-1.5 text-sm text-mut">
+          Of all {total.toLocaleString()} ways the games can go, they are in for {rate(mine.exact.in, total)} and
+          out for {rate(mine.exact.out, total)}
+          {mine.exact.in + mine.exact.out < total &&
+            `; ${rate(total - mine.exact.in - mine.exact.out, total)} come down to tiebreakers settled by points or by the other conference's games`}
+          .
+        </p>
+      )}
+    </div>
+  );
+};
+
 /** The team's own games, then the other games that moved its odds the most. */
 const GamesThatMatter = ({
   teamId,
@@ -297,19 +416,22 @@ const GamesThatMatter = ({
 const TeamCard = ({
   teamId,
   paths,
+  scenarios,
   numSimulations,
   teamMap,
 }: {
   teamId: string;
   paths: PathsData;
+  /** This week's scenarios for the team's conference. */
+  scenarios?: ConferenceScenarios;
   numSimulations: number;
   teamMap: TeamMap;
 }) => {
   const [showGames, setShowGames] = useState(false);
   const path = paths.teams[teamId];
   const team = teamMap[teamId];
-  const alive = path.status === 'alive';
-  const lines = alive ? describeAlive(path) : null;
+  const status = statusOf(path, teamId, scenarios);
+  const lines = status === 'alive' ? describeAlive(path) : null;
 
   return (
     <article className="bg-panel">
@@ -325,10 +447,10 @@ const TeamCard = ({
           </p>
         </div>
         <span className="pr-1">
-          <StatusTag status={path.status} />
+          <StatusTag status={status} />
         </span>
         <div className="text-right">
-          <div className="display text-[26px] tabular-nums">{playoffOdds(path, numSimulations)}</div>
+          <div className="display text-[26px] tabular-nums">{playoffOdds(path, status, numSimulations)}</div>
           <div className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-mut">Playoff odds</div>
         </div>
       </header>
@@ -341,6 +463,8 @@ const TeamCard = ({
             <dt className="display text-[15px] text-neg">Goes out</dt>
             <dd>{lines.goesOut}</dd>
           </dl>
+
+          {scenarios && <WeekScenarios teamId={teamId} scenarios={scenarios} teamMap={teamMap} />}
 
           <Ladder path={path} />
 
@@ -362,9 +486,84 @@ const TeamCard = ({
           )}
         </div>
       ) : (
-        <p className="px-4 pb-4 pt-3 text-sm">{describeSettled(path, team)}</p>
+        <p className="px-4 pb-4 pt-3 text-sm">{describeSettled(path, status, team)}</p>
       )}
     </article>
+  );
+};
+
+// -----------------------------------------------------------------------------
+// Every remaining result
+// -----------------------------------------------------------------------------
+
+const roughTime = (seconds: number): string => {
+  if (seconds < 45) return 'under a minute';
+  if (seconds < 90) return 'about a minute';
+  return `about ${Math.round(seconds / 60)} minutes`;
+};
+
+const describeCheck = (check: ExactCheck): string => {
+  const seasons = check.seasons.toLocaleString();
+  const games = `${check.games} ${check.games === 1 ? 'game' : 'games'}`;
+  switch (check.state) {
+    case 'done':
+      return `all ${seasons} ways its ${games} still in play can go have been checked. Its tags and scenarios are exact.`;
+    case 'running':
+      return `checking all ${seasons} ways its ${games} still in play can go.`;
+    case 'ready':
+      return `${games} still in play, which can go ${seasons} ways.`;
+    default:
+      return `${games} still in play. Every result gets checked once ${EXACT_MAX_GAMES} or fewer are left.`;
+  }
+};
+
+/** Where the check of every remaining result stands, per conference. */
+const ExactChecks = () => {
+  const { exactChecks, exactError, startExactCheck, cancelExactCheck } = useSimulation();
+  if (!exactChecks.length) return null;
+
+  const running = exactChecks.some((c) => c.state === 'running');
+  const ready = exactChecks.filter((c) => c.state === 'ready');
+  const waitSeconds = estimateSeconds(ready.reduce((sum, c) => sum + c.seasons, 0));
+
+  return (
+    <div className="mb-6 space-y-3 bg-panel p-5 text-sm">
+      <h3 className="display text-xl">Every remaining result</h3>
+      <ul className="space-y-2">
+        {exactChecks.map((check) => (
+          <li key={check.conference}>
+            <b className="font-semibold">{check.conference}:</b> {describeCheck(check)}
+            {check.state === 'running' && (
+              <div className="mt-1.5 flex items-center gap-3">
+                <div className="slant ml-1 h-2.5 flex-1 overflow-hidden bg-white/15">
+                  <div className="h-full bg-brand transition-all" style={{ width: `${check.progress * 100}%` }} />
+                </div>
+                <span className="w-10 text-right tabular-nums text-mut">{Math.floor(check.progress * 100)}%</span>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+
+      {exactError && <p className="font-medium text-neg">{exactError}</p>}
+
+      {running ? (
+        <button
+          type="button"
+          onClick={cancelExactCheck}
+          className="border border-white/25 px-4 py-2 font-medium text-white transition-colors hover:border-neg hover:text-neg"
+        >
+          Stop checking
+        </button>
+      ) : (
+        ready.length > 0 && (
+          <div className="flex flex-wrap items-center gap-4 pl-1">
+            <PrimaryButton onClick={startExactCheck}>Check every result</PrimaryButton>
+            <span className="text-mut">Takes {roughTime(waitSeconds)} on this device.</span>
+          </div>
+        )
+      )}
+    </div>
   );
 };
 
@@ -374,8 +573,14 @@ const TeamCard = ({
 
 export const Paths = () => {
   const [grouping, setGrouping] = useState<Grouping>('conference');
-  const { result } = useSimulation();
+  const { result, exactChecks } = useSimulation();
   const { teamMap } = useTeamMap();
+
+  /** A conference's scenarios: exact once every result has been checked, else the run's. */
+  const scenariosFor = (conference?: string): ConferenceScenarios | undefined => {
+    if (!conference || !result) return undefined;
+    return exactChecks.find((c) => c.conference === conference)?.scenarios ?? result.paths.scenarios[conference];
+  };
 
   // AFC groups first, then NFC; in each, the likeliest playoff teams first.
   const groups = useMemo(() => {
@@ -406,10 +611,13 @@ export const Paths = () => {
       <p className="mb-6 max-w-3xl text-sm text-mut">
         What each team needs to reach the playoffs, and what would knock it out. Paths come from simulated
         seasons in which every remaining game is a coin flip, so "every time" means every simulated season.
-        A team is marked Clinched or Eliminated only when the records prove it.
+        A team is marked Clinched or Eliminated only when the records prove it, or once every remaining
+        result has been checked.
       </p>
 
       <SimulationRunner />
+
+      {result && <ExactChecks />}
 
       {result && (
         <div className="space-y-4">
@@ -438,6 +646,7 @@ export const Paths = () => {
                       key={teamId}
                       teamId={teamId}
                       paths={result.paths}
+                      scenarios={scenariosFor(teamMap[teamId]?.conference)}
                       numSimulations={result.num_simulations}
                       teamMap={teamMap}
                     />

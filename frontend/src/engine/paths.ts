@@ -10,7 +10,8 @@
  *   each way. `pathThresholds` and `gameSwings` read answers out of that.
  */
 
-import type { StandingsMap, Team } from './types';
+import type { ConferenceScenarios } from './scenarios';
+import type { Team } from './types';
 
 /**
  * - clinched / eliminated: proven from the records.
@@ -62,6 +63,8 @@ export interface PathsData {
   /** For each game: seasons of the main run in which the home team won. */
   homeWins: number[];
   teams: Record<string, TeamPath>;
+  /** This week's clinching and elimination scenarios, per conference. */
+  scenarios: Record<string, ConferenceScenarios>;
 }
 
 /** A rung needs this many seasons before its playoff rate is shown or used. */
@@ -85,12 +88,12 @@ export interface ProvenStatus {
  * or eliminated really is) but late: the NFL can call it a week or two sooner
  * from tiebreakers and from rivals still having to play each other.
  *
- * @param standings Standings from the games that have a result
+ * @param standings Records from the games that have a result, per team id
  * @param remaining Games left per team id
  */
 export function provenStatuses(
   teams: Team[],
-  standings: StandingsMap,
+  standings: Map<string, { wins: number; losses: number; ties: number }>,
   remaining: Map<string, number>
 ): Map<string, ProvenStatus> {
   // Win percentage as a fraction, so comparisons are exact: (2W + T) / 2G.
