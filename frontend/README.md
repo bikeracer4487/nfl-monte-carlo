@@ -16,9 +16,9 @@ The NFL Monte Carlo web app: React + TypeScript + Vite. It runs entirely in the 
 src/
 ├── engine/       # Standings, tiebreakers, Monte Carlo, Web Worker (no React)
 ├── data/         # Bundled teams.json and schedule.json
-├── lib/          # api.ts (data + overrides), teams.ts (UI helpers), format.ts (percentages)
+├── lib/          # api.ts (data + overrides), teams.ts (UI helpers), format.ts (percentages), exhaustiveRunner.ts
 ├── context/      # SimulationContext: runs the worker
-├── pages/        # Standings, Schedule, Simulation
+├── pages/        # Standings, Schedule, Simulation, Paths
 └── components/   # Layout and shared UI
 scripts/update-data.mjs
 ```

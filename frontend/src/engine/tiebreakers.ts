@@ -28,6 +28,14 @@ export interface Season {
   standings: StandingsMap;
   /** Uniform [0, 1) random numbers, for coin tosses. */
   random: () => number;
+  /**
+   * For seasons where only wins and losses are known. When set, a tie uses
+   * only the steps that wins and losses settle (head-to-head, division and
+   * conference record, common games), and a tie those steps leave is handed
+   * to this function, which names the winner, instead of going on to strength
+   * of victory, points and a coin toss.
+   */
+  undecided?: (ids: string[]) => string;
 }
 
 /**
@@ -180,6 +188,9 @@ const DIVISION_STEPS: Step[] = [
   byNetPoints,
 ];
 
+/** The division steps that need only wins and losses. */
+const DIVISION_RECORD_STEPS = DIVISION_STEPS.slice(0, 4);
+
 /** Clubs from different divisions, one per division (NFL steps 2-10 for three or more clubs). */
 const WILD_CARD_STEPS: Step[] = [
   byHeadToHeadSweep,
@@ -193,11 +204,18 @@ const WILD_CARD_STEPS: Step[] = [
   byNetPoints,
 ];
 
+/** The wild card steps that need only wins and losses. */
+const WILD_CARD_RECORD_STEPS = WILD_CARD_STEPS.slice(0, 3);
+
 /**
  * The one club that wins a tie. Each time a step drops clubs, the rest go back
  * to step 1; if no step separates them, a coin toss decides.
  */
-function breakTie(s: Season, ids: string[], steps: Step[]): string {
+function breakTie(s: Season, ids: string[], kind: 'division' | 'wildCard'): string {
+  const steps =
+    kind === 'division'
+      ? s.undecided ? DIVISION_RECORD_STEPS : DIVISION_STEPS
+      : s.undecided ? WILD_CARD_RECORD_STEPS : WILD_CARD_STEPS;
   let tied = ids;
   restart: while (tied.length > 1) {
     for (const step of steps) {
@@ -207,7 +225,7 @@ function breakTie(s: Season, ids: string[], steps: Step[]): string {
         continue restart;
       }
     }
-    return coinToss(s, tied);
+    return s.undecided ? s.undecided(tied) : coinToss(s, tied);
   }
   return tied[0];
 }
@@ -221,7 +239,7 @@ function rankDivisionTie(s: Season, ids: string[]): string[] {
   const ordered: string[] = [];
   let left = ids;
   while (left.length > 1) {
-    const winner = breakTie(s, left, DIVISION_STEPS);
+    const winner = breakTie(s, left, 'division');
     ordered.push(winner);
     left = left.filter((id) => id !== winner);
   }
@@ -249,7 +267,7 @@ function rankWildCardTie(s: Season, ids: string[], limit = ids.length): string[]
   while (ordered.length < limit) {
     const heads = queues.filter((q) => q.length).map((q) => q[0]);
     if (!heads.length) break;
-    const winner = breakTie(s, heads, WILD_CARD_STEPS);
+    const winner = breakTie(s, heads, 'wildCard');
     ordered.push(winner);
     queues.find((q) => q[0] === winner)!.shift();
   }
@@ -260,7 +278,7 @@ const idsOf = (tied: TeamStanding[]) => tied.map((x) => x.teamId);
 
 /** Winner of a tie between two teams in the same division. */
 export const breakDivisionTieTwo = (s: Season, t1: TeamStanding, t2: TeamStanding): string =>
-  breakTie(s, [t1.teamId, t2.teamId], DIVISION_STEPS);
+  breakTie(s, [t1.teamId, t2.teamId], 'division');
 
 /** Winner of a tie between two teams for a wild card or a seed. */
 export const breakWildCardTieTwo = (s: Season, t1: TeamStanding, t2: TeamStanding): string =>
@@ -271,6 +289,12 @@ export const breakDivisionTieMulti = (s: Season, tied: TeamStanding[]): string[]
 
 /** Order tied teams from the same conference, best first. */
 export const breakWildCardTieMulti = (s: Season, tied: TeamStanding[]): string[] => rankWildCardTie(s, idsOf(tied));
+
+/** The division winner among teams tied on top of one division. */
+export const breakDivisionLeadTie = (s: Season, ids: string[]): string => breakTie(s, ids, 'division');
+
+/** The best `limit` of the teams tied for a wild card, best first. */
+export const breakWildCardTie = (s: Season, ids: string[], limit: number): string[] => rankWildCardTie(s, ids, limit);
 
 // -----------------------------------------------------------------------------
 // Playoff picture
@@ -289,7 +313,7 @@ export function determineDivisionWinners(s: Season): Map<string, string> {
       if (!group.length) continue;
 
       const tiedForFirst = group.filter((x) => x.winPct === group[0].winPct);
-      winners.set(`${conference}_${division}`, breakTie(s, idsOf(tiedForFirst), DIVISION_STEPS));
+      winners.set(`${conference}_${division}`, breakTie(s, idsOf(tiedForFirst), 'division'));
     }
   }
   return winners;

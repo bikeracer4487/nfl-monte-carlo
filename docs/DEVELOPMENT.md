@@ -27,9 +27,13 @@ src/data/*.json ──► lib/api.ts ──► pages (via React Query)
 - **`engine/`** is plain TypeScript with no React or DOM dependencies, so it runs in the worker and under Vitest.
   - `types.ts`: `Game`/`Team` shapes and the rules for when a game counts (`hasResult`, `toDecided`). An override counts only with both scores, and then wins over the real score.
   - `standings.ts`: records, points, head-to-head, strength of victory/schedule.
-  - `tiebreakers.ts`: division winners, wild cards and seeds 1-7. Two-team ties use the full NFL procedure (touchdown differential is skipped). Ties of three or more use a shortened version: a head-to-head sweep then win percentage within a division; for wild cards, the best team from each division, then conference record.
-  - `monteCarlo.ts`: each unplayed game is a 50/50 coin flip with Poisson(24) scores adjusted so the winner scores more. Pass `seed` for reproducible runs.
-- **`SimulationContext`** starts a module Web Worker per run, shows its progress, and cancels by terminating it.
+  - `tiebreakers.ts`: division winners, wild cards and seeds 1-7. Ties of any size use the full NFL procedure, except net touchdowns, which is skipped.
+  - `monteCarlo.ts`: each unplayed game is a 50/50 coin flip with Poisson(24) scores adjusted so the winner scores more. Pass `seed` for reproducible runs. Besides the odds, a run returns `paths` for the Paths page.
+  - `paths.ts`: the Paths page's logic. `provenStatuses` marks a team clinched or eliminated when win percentages alone force it (safe, but later than the NFL, which also uses tiebreakers). `pathThresholds` and `gameSwings` read the run's path data: playoff counts by final record and by each remaining game's result. Winning out and losing out are rare in a normal run, so `simulateSeason` adds seasons with each team doing exactly that; they count only toward those two records.
+  - `scenarios.ts`: this week's clinching and elimination scenarios for a conference. Every way the week's games can go is a combination; something marks the combinations after which a team is in or out, and the marked ones are boiled down to the shortest lists of results. The marking comes from the records (proof), from the exhaustive check (exact), or from the simulated seasons (labelled as simulated).
+  - `exhaustive.ts`: every win/loss result of one conference's open games, in Gray code order so each season differs from the last by one game. Tiebreakers run only for ties that decide a spot, and only the steps that wins and losses settle; a tie that needs strength of victory or points is followed every way it could fall. A test checks it against the playoff picture built from scratch for every season of a small case.
+- **`lib/exhaustiveRunner.ts`** cuts a conference's seasons into parts and feeds them to `exhaustive.worker.ts` on several workers. The check starts with a run when a conference has 22 or fewer games to try (the final two weeks), and is offered behind a button up to 28 (the start of week 16, several minutes).
+- **`SimulationContext`** starts a module Web Worker per run, shows its progress, and cancels by terminating it. The Simulation and Paths pages share one run and the same run button (`components/SimulationRunner.tsx`).
 
 ## Tests and checks
 

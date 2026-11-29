@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calculateStandings } from './standings';
 import { createRandom, poisson, simulateSeason } from './monteCarlo';
+import { gameSwings, pathThresholds, provenStatuses, type PathsData } from './paths';
 import {
   breakDivisionTieMulti,
   breakDivisionTieTwo,
@@ -251,6 +252,7 @@ describe('simulateSeason', () => {
     const a = simulateSeason(games, teams, { numSimulations: 300, seed: 11 });
     const b = simulateSeason(games, [...teams].reverse(), { numSimulations: 300, seed: 11 });
     expect(b.team_stats).toEqual(a.team_stats);
+    expect(b.paths).toEqual(a.paths);
   });
 
   it('keeps played results fixed', () => {
@@ -265,6 +267,144 @@ describe('simulateSeason', () => {
     expect(seen[0]).toBe(0);
     expect(seen.at(-1)).toBe(100);
     expect(() => simulateSeason(games, teams, { numSimulations: 200, shouldCancel: () => true })).toThrow(/cancelled/);
+  });
+});
+
+describe('provenStatuses', () => {
+  // Every team has played `played` games and has `left` to go; wins are given per team, the rest lose.
+  const prove = (played: number, left: number, wins: Record<string, number>) => {
+    const games: DecidedGame[] = [];
+    for (const t of TEAMS) {
+      const w = wins[t.id] ?? 0;
+      // Opponents from outside the league, so one team's results do not touch another's.
+      for (let i = 0; i < played; i++) games.push(i < w ? g(t.id, 'nobody', 20, 10) : g('nobody', t.id, 20, 10));
+    }
+    const outsider: Team = { ...TEAMS[0], id: 'nobody', conference: 'None', division: 'None' };
+    const standings = calculateStandings(games, [...TEAMS, outsider]);
+    return provenStatuses(TEAMS, standings, new Map(TEAMS.map((t) => [t.id, left])));
+  };
+
+  it('proves nothing while every team can still catch every other', () => {
+    // The leader is 3 wins clear with 7 games left.
+    for (const status of prove(10, 7, { AFC_North_1: 3 }).values()) {
+      expect(status).toEqual({ clinched: false, clinchedDivision: false, eliminated: false });
+    }
+  });
+
+  it('clinches a division only when no rival can match the leader', () => {
+    // 10-0 with 2 left; rivals at 7-3 top out at 9 wins, one at 8-2 can still reach 10.
+    const level = prove(10, 2, { AFC_North_1: 10, AFC_North_2: 8, AFC_North_3: 7 });
+    expect(level.get('AFC_North_1')).toMatchObject({ clinchedDivision: false });
+    const clear = prove(10, 2, { AFC_North_1: 10, AFC_North_2: 7, AFC_North_3: 7 });
+    expect(clear.get('AFC_North_1')).toEqual({ clinched: true, clinchedDivision: true, eliminated: false });
+  });
+
+  it('clinches a wild card when fewer than three other non-winners can catch up', () => {
+    // North_2 (8-2) can lose the division to North_1. Besides North_1, only the
+    // South pair can reach 8 wins, and one of those two must win the South.
+    const wins = { AFC_North_1: 9, AFC_North_2: 8, AFC_South_1: 6, AFC_South_2: 6 };
+    expect(prove(10, 2, wins).get('AFC_North_2')).toEqual({ clinched: true, clinchedDivision: false, eliminated: false });
+    // Add two more South teams within reach: now three non-winners can catch North_2.
+    const crowded = prove(10, 2, { ...wins, AFC_South_3: 6, AFC_South_4: 6 });
+    expect(crowded.get('AFC_North_2')).toMatchObject({ clinched: false });
+  });
+
+  it('eliminates a team only when the division and three wild cards are out of reach', () => {
+    // North_4 (0-10, 2 left) tops out at 2 wins. North_1 already has 3.
+    const wins: Record<string, number> = { AFC_North_1: 3 };
+    expect(prove(10, 2, wins).get('AFC_North_4')).toMatchObject({ eliminated: false });
+    // Two teams ahead in each of two other divisions: only two are sure to miss a division title.
+    Object.assign(wins, { AFC_South_1: 3, AFC_South_2: 3, AFC_East_1: 3, AFC_East_2: 3 });
+    expect(prove(10, 2, wins).get('AFC_North_4')).toMatchObject({ eliminated: false });
+    // A third team ahead in the South makes three.
+    wins.AFC_South_3 = 3;
+    expect(prove(10, 2, wins).get('AFC_North_4')).toMatchObject({ eliminated: true });
+    // Level on wins is not enough: North_4 could still win a tiebreaker.
+    wins.AFC_North_1 = 2;
+    expect(prove(10, 2, wins).get('AFC_North_4')).toMatchObject({ eliminated: false });
+    // The other conference never counts.
+    expect(prove(10, 2, wins).get('NFC_North_4')).toMatchObject({ eliminated: false });
+  });
+});
+
+describe('paths', () => {
+  const teams = teamsSnapshot.teams as Team[];
+  const games = scheduleSnapshot.games as Game[];
+  const rung = (playoffs: number, seasons: number) => ({ playoffs, seasons });
+
+  it('finds the wins that always got in and the wins that never did', () => {
+    const ladder = [rung(0, 100), rung(0, 400), rung(120, 900), rung(700, 900), rung(400, 400), rung(100, 100)];
+    expect(pathThresholds(ladder)).toEqual({ winsToGetIn: 4, winsStillOut: 1 });
+  });
+
+  it('reports no threshold when winning out can miss or losing out can get in', () => {
+    const ladder = [rung(3, 100), rung(50, 100), rung(99, 100)];
+    expect(pathThresholds(ladder)).toEqual({ winsToGetIn: null, winsStillOut: null });
+  });
+
+  it('skips rungs with too few seasons to judge', () => {
+    const ladder = [rung(0, 100), rung(1, 5), rung(50, 100), rung(4, 5), rung(100, 100)];
+    expect(pathThresholds(ladder)).toEqual({ winsToGetIn: 4, winsStillOut: 0 });
+  });
+
+  it('counts every season once per ladder and once per game', () => {
+    const n = 400;
+    const { paths, team_stats } = simulateSeason(games, teams, { numSimulations: n, seed: 5 });
+    expect(paths.games).toHaveLength(games.filter((x) => !x.is_completed).length);
+    for (const count of paths.homeWins) expect(count).toBeLessThanOrEqual(n);
+
+    for (const team of teams) {
+      const path = paths.teams[team.id];
+      expect(path.ladder).toHaveLength(path.remaining + 1);
+      expect(path.wins + path.losses + path.ties + path.remaining).toBe(17);
+      expect(path.playoffs).toBe(Math.round(team_stats[team.id].playoff_probability * n));
+      // Only the first and last rungs get seasons on top of the main run.
+      const middle = path.ladder.slice(1, -1);
+      expect(middle.reduce((sum, x) => sum + x.seasons, 0)).toBeLessThanOrEqual(n);
+      expect(path.ladder.reduce((sum, x) => sum + x.seasons, 0)).toBeGreaterThanOrEqual(n);
+      for (const x of path.ladder) expect(x.playoffs).toBeLessThanOrEqual(x.seasons);
+      path.playoffsWhenHomeWon.forEach((count, i) => {
+        expect(count).toBeLessThanOrEqual(Math.min(path.playoffs, paths.homeWins[i]));
+      });
+    }
+  });
+
+  it('gives both ends of every ladder enough seasons to read', () => {
+    const { paths } = simulateSeason(games, teams, { numSimulations: 200, seed: 5 });
+    for (const path of Object.values(paths.teams)) {
+      expect(path.ladder[0].seasons).toBeGreaterThanOrEqual(30);
+      expect(path.ladder.at(-1)!.seasons).toBeGreaterThanOrEqual(30);
+    }
+  });
+
+  it('settles every team once the season is over', () => {
+    const played = games.map((x) => ({ ...x, is_completed: true, home_score: x.home_score ?? 21, away_score: x.away_score ?? 20 }));
+    const { paths } = simulateSeason(played, teams, { numSimulations: 20, seed: 1 });
+    const statuses = Object.values(paths.teams).map((x) => x.status);
+    expect(statuses.filter((x) => x === 'clinched')).toHaveLength(14);
+    expect(statuses.filter((x) => x === 'eliminated')).toHaveLength(18);
+    expect(Object.values(paths.teams).filter((x) => x.clinchedDivision)).toHaveLength(8);
+  });
+
+  it('measures how a game moves a team', () => {
+    // Two seasons in three the home team won; the team made the playoffs in most of those.
+    const paths: PathsData = {
+      games: [{ id: 'g1', week: 13, home: 'A', away: 'B' }],
+      homeWins: [6000],
+      scenarios: {},
+      teams: {
+        A: { status: 'alive', clinchedDivision: false, wins: 6, losses: 5, ties: 0, remaining: 1, playoffs: 5000, ladder: [], playoffsWhenHomeWon: [4500] },
+        C: { status: 'alive', clinchedDivision: false, wins: 6, losses: 5, ties: 0, remaining: 0, playoffs: 6000, ladder: [], playoffsWhenHomeWon: [3010] },
+      },
+    };
+    const [own] = gameSwings(paths, 'A', 9000);
+    expect(own).toMatchObject({ own: true, noticeable: true });
+    expect(own.ifHomeWins).toBeCloseTo(0.75);
+    expect(own.ifAwayWins).toBeCloseTo(500 / 3000);
+    // 50.2% against 49.8% is noise at this sample size.
+    const [other] = gameSwings(paths, 'C', 12000);
+    expect(other).toMatchObject({ own: false, noticeable: false });
+    expect(gameSwings(paths, 'missing', 9000)).toEqual([]);
   });
 });
 

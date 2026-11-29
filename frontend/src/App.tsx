@@ -4,6 +4,7 @@ import { Layout } from './components/Layout';
 import { Standings } from './pages/Standings';
 import { Schedule } from './pages/Schedule';
 import { Simulation } from './pages/Simulation';
+import { Paths } from './pages/Paths';
 import { SimulationProvider } from './context/SimulationContext';
 
 const queryClient = new QueryClient();
@@ -18,6 +19,7 @@ function App() {
               <Route index element={<Standings />} />
               <Route path="schedule" element={<Schedule />} />
               <Route path="simulation" element={<Simulation />} />
+              <Route path="paths" element={<Paths />} />
             </Route>
           </Routes>
         </HashRouter>
