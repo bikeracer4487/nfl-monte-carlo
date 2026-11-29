@@ -4,6 +4,7 @@ import { getScheduleStatus, type TeamSimulationStats } from '../lib/api';
 import { Play, Loader2, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import clsx from 'clsx';
 import { useSimulation } from '../context/SimulationContext';
+import { formatProbability } from '../lib/format';
 import { useTeamMap, type TeamMap } from '../lib/teams';
 import { Banner, PageHeader, PrimaryButton, Segmented, TeamBadge } from '../components/ui';
 
@@ -347,6 +348,6 @@ const ProbabilityBar = ({ value }: { value: number }) => (
     <div className="slant ml-1 h-2.5 min-w-[48px] flex-1 overflow-hidden bg-white/15">
       <div className="h-full bg-brand" style={{ width: `${value * 100}%` }} />
     </div>
-    <span className="w-[52px] text-right font-semibold">{(value * 100).toFixed(1)}%</span>
+    <span className="w-[52px] text-right font-semibold">{formatProbability(value)}</span>
   </div>
 );
