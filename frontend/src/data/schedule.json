@@ -1,6 +1,6 @@
 {
   "season": 2026,
-  "cached_at": "2026-11-27T17:01:57.487962",
+  "cached_at": "2026-11-29T22:11:22.239Z",
   "game_count": 272,
   "games": [
     {
@@ -16,7 +16,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.663919"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872657",
@@ -31,7 +31,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.663934"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872925",
@@ -46,7 +46,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.663939"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872923",
@@ -61,7 +61,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.663942"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872924",
@@ -76,7 +76,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.663945"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872659",
@@ -91,7 +91,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.663948"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872658",
@@ -106,7 +106,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.663950"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872661",
@@ -121,7 +121,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.663953"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872922",
@@ -136,7 +136,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.663955"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872660",
@@ -151,7 +151,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.663957"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872928",
@@ -166,7 +166,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.663959"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872927",
@@ -181,7 +181,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.663962"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872929",
@@ -196,7 +196,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.663964"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872926",
@@ -211,7 +211,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.663966"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872930",
@@ -226,7 +226,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.663969"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872931",
@@ -241,7 +241,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.663971"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872932",
@@ -256,7 +256,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.854351"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872933",
@@ -271,7 +271,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.854359"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872937",
@@ -286,7 +286,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.854362"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872939",
@@ -301,7 +301,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.854364"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872946",
@@ -316,7 +316,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.854366"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872936",
@@ -331,7 +331,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.854369"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872935",
@@ -346,7 +346,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.854371"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872938",
@@ -361,7 +361,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.854373"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872934",
@@ -376,7 +376,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.854375"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872940",
@@ -391,7 +391,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.854377"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872941",
@@ -406,7 +406,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.854380"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872944",
@@ -421,7 +421,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.854382"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872943",
@@ -436,7 +436,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.854384"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872942",
@@ -451,7 +451,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.854386"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872945",
@@ -466,7 +466,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.854388"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872947",
@@ -481,7 +481,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:54.854390"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872948",
@@ -496,7 +496,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.089168"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872953",
@@ -511,7 +511,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.089177"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872949",
@@ -526,7 +526,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.089181"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872954",
@@ -541,7 +541,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.089184"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872951",
@@ -556,7 +556,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.089186"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872952",
@@ -571,7 +571,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.089190"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872956",
@@ -586,7 +586,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.089192"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872950",
@@ -601,7 +601,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.089195"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872955",
@@ -616,7 +616,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.089198"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872957",
@@ -631,7 +631,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.089201"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872958",
@@ -646,7 +646,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.089204"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872959",
@@ -661,7 +661,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.089206"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872960",
@@ -676,7 +676,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.089209"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872961",
@@ -691,7 +691,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.089212"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872962",
@@ -706,7 +706,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.089214"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872963",
@@ -721,7 +721,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.089217"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872964",
@@ -736,7 +736,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.271739"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872965",
@@ -751,7 +751,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.271750"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872971",
@@ -766,7 +766,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.271754"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872972",
@@ -781,7 +781,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.271758"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872969",
@@ -796,7 +796,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.271761"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872966",
@@ -811,7 +811,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.271765"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872970",
@@ -826,7 +826,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.271769"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872968",
@@ -841,7 +841,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.271772"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872973",
@@ -856,7 +856,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.271775"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872967",
@@ -871,7 +871,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.271779"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872974",
@@ -886,7 +886,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.271782"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872976",
@@ -901,7 +901,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.271786"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872975",
@@ -916,7 +916,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.271789"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872977",
@@ -931,7 +931,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.271792"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872978",
@@ -946,7 +946,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.271795"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872979",
@@ -961,7 +961,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.271798"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872980",
@@ -976,7 +976,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.473261"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872981",
@@ -991,7 +991,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.473271"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872990",
@@ -1006,7 +1006,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.473276"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872984",
@@ -1021,7 +1021,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.473279"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872982",
@@ -1036,7 +1036,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.473283"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872986",
@@ -1051,7 +1051,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.473287"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872987",
@@ -1066,7 +1066,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.473290"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872983",
@@ -1081,7 +1081,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.473293"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872985",
@@ -1096,7 +1096,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.473297"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872988",
@@ -1111,7 +1111,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.473300"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872989",
@@ -1126,7 +1126,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.473303"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872991",
@@ -1141,7 +1141,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.473306"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872992",
@@ -1156,7 +1156,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.473309"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872993",
@@ -1171,7 +1171,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.473313"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872994",
@@ -1186,7 +1186,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.473316"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872995",
@@ -1201,7 +1201,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.595281"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872996",
@@ -1216,7 +1216,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.595297"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872999",
@@ -1231,7 +1231,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.595300"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872997",
@@ -1246,7 +1246,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.595303"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873003",
@@ -1261,7 +1261,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.595306"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873001",
@@ -1276,7 +1276,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.595309"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873000",
@@ -1291,7 +1291,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.595311"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401872998",
@@ -1306,7 +1306,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.595314"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873002",
@@ -1321,7 +1321,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.595316"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873004",
@@ -1336,7 +1336,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.595319"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873006",
@@ -1351,7 +1351,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.595323"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873005",
@@ -1366,7 +1366,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.595325"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873007",
@@ -1381,7 +1381,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.595328"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873008",
@@ -1396,7 +1396,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.595330"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873010",
@@ -1411,7 +1411,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.776988"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873011",
@@ -1426,7 +1426,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.776999"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873017",
@@ -1441,7 +1441,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.777003"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873013",
@@ -1456,7 +1456,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.777007"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873014",
@@ -1471,7 +1471,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.777010"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873015",
@@ -1486,7 +1486,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.777013"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873018",
@@ -1501,7 +1501,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.777016"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873012",
@@ -1516,7 +1516,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.777020"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873016",
@@ -1531,7 +1531,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.777023"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873019",
@@ -1546,7 +1546,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.777026"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873020",
@@ -1561,7 +1561,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.777028"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873021",
@@ -1576,7 +1576,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.777031"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873022",
@@ -1591,7 +1591,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.777034"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873009",
@@ -1606,7 +1606,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.777037"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873023",
@@ -1621,7 +1621,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.898914"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873026",
@@ -1636,7 +1636,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.898921"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873031",
@@ -1651,7 +1651,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.898924"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873024",
@@ -1666,7 +1666,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.898927"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873030",
@@ -1681,7 +1681,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.898929"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873029",
@@ -1696,7 +1696,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.898931"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873027",
@@ -1711,7 +1711,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.898934"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873025",
@@ -1726,7 +1726,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.898936"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873028",
@@ -1741,7 +1741,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.898938"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873032",
@@ -1756,7 +1756,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.898940"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873033",
@@ -1771,7 +1771,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.898942"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873034",
@@ -1786,7 +1786,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.898944"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873035",
@@ -1801,7 +1801,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.898946"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873036",
@@ -1816,7 +1816,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:55.898949"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873037",
@@ -1831,7 +1831,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.141090"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873038",
@@ -1846,7 +1846,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.141116"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873040",
@@ -1861,7 +1861,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.141126"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873045",
@@ -1876,7 +1876,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.141135"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873042",
@@ -1891,7 +1891,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.141143"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873039",
@@ -1906,7 +1906,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.141151"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873044",
@@ -1921,7 +1921,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.141160"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873043",
@@ -1936,7 +1936,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.141169"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873041",
@@ -1951,7 +1951,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.141180"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873046",
@@ -1966,7 +1966,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.141188"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873049",
@@ -1981,7 +1981,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.141195"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873047",
@@ -1996,7 +1996,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.141203"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873048",
@@ -2011,7 +2011,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.141211"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873050",
@@ -2026,7 +2026,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.141218"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873051",
@@ -2041,7 +2041,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.141224"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873052",
@@ -2056,7 +2056,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.246974"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873053",
@@ -2071,7 +2071,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.247001"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873058",
@@ -2086,7 +2086,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.247013"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873056",
@@ -2101,7 +2101,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.247024"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873060",
@@ -2116,7 +2116,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.247035"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873057",
@@ -2131,7 +2131,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.247045"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873059",
@@ -2146,7 +2146,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.247055"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873055",
@@ -2161,7 +2161,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.247066"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873054",
@@ -2176,7 +2176,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.247076"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873062",
@@ -2191,7 +2191,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.247086"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873061",
@@ -2206,7 +2206,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.247096"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873063",
@@ -2221,7 +2221,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.247106"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873064",
@@ -2236,7 +2236,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.247115"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873065",
@@ -2251,7 +2251,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.247128"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873066",
@@ -2266,7 +2266,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.378268"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873070",
@@ -2281,7 +2281,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.378292"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873071",
@@ -2296,7 +2296,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.378302"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873073",
@@ -2311,7 +2311,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.378312"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873072",
@@ -2326,7 +2326,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.378320"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873067",
@@ -2341,7 +2341,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.378329"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873076",
@@ -2356,7 +2356,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.378337"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873068",
@@ -2371,7 +2371,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.378347"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873074",
@@ -2386,7 +2386,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.378355"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873075",
@@ -2401,7 +2401,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.378363"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873069",
@@ -2416,7 +2416,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.378371"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873077",
@@ -2431,7 +2431,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.378379"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873078",
@@ -2446,172 +2446,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.378386"
-    },
-    {
-      "id": "401873083",
-      "week": 12,
-      "season": 2026,
-      "home_team_id": "23",
-      "away_team_id": "7",
-      "date": "2026-11-27T20:00:00+00:00",
-      "is_completed": true,
-      "home_score": 27,
-      "away_score": 5,
-      "is_overridden": false,
-      "override_home_score": null,
-      "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.442651"
-    },
-    {
-      "id": "401873079",
-      "week": 12,
-      "season": 2026,
-      "home_team_id": "14",
-      "away_team_id": "9",
-      "date": "2026-11-26T01:00:00+00:00",
-      "is_completed": true,
-      "home_score": 26,
-      "away_score": 13,
-      "is_overridden": false,
-      "override_home_score": null,
-      "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.442673"
-    },
-    {
-      "id": "401873081",
-      "week": 12,
-      "season": 2026,
-      "home_team_id": "8",
-      "away_team_id": "3",
-      "date": "2026-11-26T18:00:00+00:00",
-      "is_completed": true,
-      "home_score": 35,
-      "away_score": 39,
-      "is_overridden": false,
-      "override_home_score": null,
-      "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.442682"
-    },
-    {
-      "id": "401873080",
-      "week": 12,
-      "season": 2026,
-      "home_team_id": "6",
-      "away_team_id": "21",
-      "date": "2026-11-26T21:30:00+00:00",
-      "is_completed": true,
-      "home_score": 38,
-      "away_score": 39,
-      "is_overridden": false,
-      "override_home_score": null,
-      "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.442689"
-    },
-    {
-      "id": "401873082",
-      "week": 12,
-      "season": 2026,
-      "home_team_id": "2",
-      "away_team_id": "12",
-      "date": "2026-11-27T01:20:00+00:00",
-      "is_completed": true,
-      "home_score": 13,
-      "away_score": 10,
-      "is_overridden": false,
-      "override_home_score": null,
-      "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.442696"
-    },
-    {
-      "id": "401873087",
-      "week": 12,
-      "season": 2026,
-      "home_team_id": "4",
-      "away_team_id": "18",
-      "date": "2026-11-29T18:00:00+00:00",
-      "is_completed": false,
-      "home_score": null,
-      "away_score": null,
-      "is_overridden": false,
-      "override_home_score": null,
-      "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.442701"
-    },
-    {
-      "id": "401873088",
-      "week": 12,
-      "season": 2026,
-      "home_team_id": "11",
-      "away_team_id": "19",
-      "date": "2026-11-29T18:00:00+00:00",
-      "is_completed": false,
-      "home_score": null,
-      "away_score": null,
-      "is_overridden": false,
-      "override_home_score": null,
-      "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.442709"
-    },
-    {
-      "id": "401873089",
-      "week": 12,
-      "season": 2026,
-      "home_team_id": "15",
-      "away_team_id": "20",
-      "date": "2026-11-29T18:00:00+00:00",
-      "is_completed": false,
-      "home_score": null,
-      "away_score": null,
-      "is_overridden": false,
-      "override_home_score": null,
-      "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.442715"
-    },
-    {
-      "id": "401873084",
-      "week": 12,
-      "season": 2026,
-      "home_team_id": "16",
-      "away_team_id": "1",
-      "date": "2026-11-29T18:00:00+00:00",
-      "is_completed": false,
-      "home_score": null,
-      "away_score": null,
-      "is_overridden": false,
-      "override_home_score": null,
-      "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.442722"
-    },
-    {
-      "id": "401873090",
-      "week": 12,
-      "season": 2026,
-      "home_team_id": "30",
-      "away_team_id": "10",
-      "date": "2026-11-29T18:00:00+00:00",
-      "is_completed": false,
-      "home_score": null,
-      "away_score": null,
-      "is_overridden": false,
-      "override_home_score": null,
-      "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.442729"
-    },
-    {
-      "id": "401873085",
-      "week": 12,
-      "season": 2026,
-      "home_team_id": "34",
-      "away_team_id": "33",
-      "date": "2026-11-29T18:00:00+00:00",
-      "is_completed": false,
-      "home_score": null,
-      "away_score": null,
-      "is_overridden": false,
-      "override_home_score": null,
-      "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.442738"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873093",
@@ -2626,7 +2461,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.442743"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873092",
@@ -2641,7 +2476,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.442748"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873091",
@@ -2656,7 +2491,97 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.442753"
+      "last_updated": "2026-11-29T22:11:22.239Z"
+    },
+    {
+      "id": "401873087",
+      "week": 12,
+      "season": 2026,
+      "home_team_id": "4",
+      "away_team_id": "18",
+      "date": "2026-11-29T18:00:00+00:00",
+      "is_completed": true,
+      "home_score": 19,
+      "away_score": 9,
+      "is_overridden": false,
+      "override_home_score": null,
+      "override_away_score": null,
+      "last_updated": "2026-11-29T22:11:22.239Z"
+    },
+    {
+      "id": "401873088",
+      "week": 12,
+      "season": 2026,
+      "home_team_id": "11",
+      "away_team_id": "19",
+      "date": "2026-11-29T18:00:00+00:00",
+      "is_completed": true,
+      "home_score": 30,
+      "away_score": 34,
+      "is_overridden": false,
+      "override_home_score": null,
+      "override_away_score": null,
+      "last_updated": "2026-11-29T22:11:22.239Z"
+    },
+    {
+      "id": "401873089",
+      "week": 12,
+      "season": 2026,
+      "home_team_id": "15",
+      "away_team_id": "20",
+      "date": "2026-11-29T18:00:00+00:00",
+      "is_completed": true,
+      "home_score": 12,
+      "away_score": 23,
+      "is_overridden": false,
+      "override_home_score": null,
+      "override_away_score": null,
+      "last_updated": "2026-11-29T22:11:22.239Z"
+    },
+    {
+      "id": "401873084",
+      "week": 12,
+      "season": 2026,
+      "home_team_id": "16",
+      "away_team_id": "1",
+      "date": "2026-11-29T18:00:00+00:00",
+      "is_completed": true,
+      "home_score": 28,
+      "away_score": 14,
+      "is_overridden": false,
+      "override_home_score": null,
+      "override_away_score": null,
+      "last_updated": "2026-11-29T22:11:22.239Z"
+    },
+    {
+      "id": "401873090",
+      "week": 12,
+      "season": 2026,
+      "home_team_id": "30",
+      "away_team_id": "10",
+      "date": "2026-11-29T18:00:00+00:00",
+      "is_completed": true,
+      "home_score": 37,
+      "away_score": 20,
+      "is_overridden": false,
+      "override_home_score": null,
+      "override_away_score": null,
+      "last_updated": "2026-11-29T22:11:22.239Z"
+    },
+    {
+      "id": "401873085",
+      "week": 12,
+      "season": 2026,
+      "home_team_id": "34",
+      "away_team_id": "33",
+      "date": "2026-11-29T18:00:00+00:00",
+      "is_completed": true,
+      "home_score": 26,
+      "away_score": 23,
+      "is_overridden": false,
+      "override_home_score": null,
+      "override_away_score": null,
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873086",
@@ -2671,7 +2596,82 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.442757"
+      "last_updated": "2026-11-29T22:11:22.239Z"
+    },
+    {
+      "id": "401873079",
+      "week": 12,
+      "season": 2026,
+      "home_team_id": "14",
+      "away_team_id": "9",
+      "date": "2026-11-26T01:00:00+00:00",
+      "is_completed": true,
+      "home_score": 26,
+      "away_score": 13,
+      "is_overridden": false,
+      "override_home_score": null,
+      "override_away_score": null,
+      "last_updated": "2026-11-29T22:11:22.239Z"
+    },
+    {
+      "id": "401873081",
+      "week": 12,
+      "season": 2026,
+      "home_team_id": "8",
+      "away_team_id": "3",
+      "date": "2026-11-26T18:00:00+00:00",
+      "is_completed": true,
+      "home_score": 35,
+      "away_score": 39,
+      "is_overridden": false,
+      "override_home_score": null,
+      "override_away_score": null,
+      "last_updated": "2026-11-29T22:11:22.239Z"
+    },
+    {
+      "id": "401873080",
+      "week": 12,
+      "season": 2026,
+      "home_team_id": "6",
+      "away_team_id": "21",
+      "date": "2026-11-26T21:30:00+00:00",
+      "is_completed": true,
+      "home_score": 38,
+      "away_score": 39,
+      "is_overridden": false,
+      "override_home_score": null,
+      "override_away_score": null,
+      "last_updated": "2026-11-29T22:11:22.239Z"
+    },
+    {
+      "id": "401873082",
+      "week": 12,
+      "season": 2026,
+      "home_team_id": "2",
+      "away_team_id": "12",
+      "date": "2026-11-27T01:20:00+00:00",
+      "is_completed": true,
+      "home_score": 13,
+      "away_score": 10,
+      "is_overridden": false,
+      "override_home_score": null,
+      "override_away_score": null,
+      "last_updated": "2026-11-29T22:11:22.239Z"
+    },
+    {
+      "id": "401873083",
+      "week": 12,
+      "season": 2026,
+      "home_team_id": "23",
+      "away_team_id": "7",
+      "date": "2026-11-27T20:00:00+00:00",
+      "is_completed": true,
+      "home_score": 27,
+      "away_score": 5,
+      "is_overridden": false,
+      "override_home_score": null,
+      "override_away_score": null,
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873094",
@@ -2686,7 +2686,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.442762"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873096",
@@ -2701,7 +2701,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.624375"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873098",
@@ -2716,7 +2716,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.624394"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873100",
@@ -2731,7 +2731,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.624400"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873097",
@@ -2746,7 +2746,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.624405"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873102",
@@ -2761,7 +2761,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.624410"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873099",
@@ -2776,7 +2776,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.624415"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873095",
@@ -2791,7 +2791,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.624420"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873101",
@@ -2806,7 +2806,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.624425"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873103",
@@ -2821,7 +2821,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.624430"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873104",
@@ -2836,7 +2836,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.624435"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873106",
@@ -2851,7 +2851,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.624440"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873105",
@@ -2866,7 +2866,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.624445"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873107",
@@ -2881,7 +2881,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.624450"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873108",
@@ -2896,7 +2896,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.624454"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873109",
@@ -2911,7 +2911,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.775017"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873110",
@@ -2926,7 +2926,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.775035"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873117",
@@ -2941,7 +2941,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.775044"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873111",
@@ -2956,7 +2956,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.775051"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873112",
@@ -2971,7 +2971,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.775058"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873114",
@@ -2986,7 +2986,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.775065"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873113",
@@ -3001,7 +3001,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.775072"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873115",
@@ -3016,7 +3016,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.775077"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873116",
@@ -3031,7 +3031,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.775087"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873118",
@@ -3046,7 +3046,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.775093"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873119",
@@ -3061,7 +3061,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.775099"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873120",
@@ -3076,7 +3076,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.775106"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873121",
@@ -3091,7 +3091,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.775112"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873122",
@@ -3106,7 +3106,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.775119"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873123",
@@ -3121,7 +3121,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.775126"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873124",
@@ -3136,7 +3136,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.959700"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873125",
@@ -3151,7 +3151,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.959739"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873126",
@@ -3166,7 +3166,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.959748"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873133",
@@ -3181,7 +3181,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.959757"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873131",
@@ -3196,7 +3196,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.959766"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873130",
@@ -3211,7 +3211,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.959774"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873128",
@@ -3226,7 +3226,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.959783"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873134",
@@ -3241,7 +3241,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.959791"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873127",
@@ -3256,7 +3256,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.959800"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873129",
@@ -3271,7 +3271,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.959809"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873132",
@@ -3286,7 +3286,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.959818"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873135",
@@ -3301,7 +3301,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.959827"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873137",
@@ -3316,7 +3316,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.959835"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873136",
@@ -3331,7 +3331,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.959844"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873138",
@@ -3346,7 +3346,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.959852"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873139",
@@ -3361,7 +3361,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:56.959862"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873140",
@@ -3376,7 +3376,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.064422"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873141",
@@ -3391,7 +3391,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.064457"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873142",
@@ -3406,7 +3406,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.064470"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873143",
@@ -3421,7 +3421,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.064481"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873146",
@@ -3436,7 +3436,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.064490"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873145",
@@ -3451,7 +3451,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.064500"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873147",
@@ -3466,7 +3466,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.064511"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873144",
@@ -3481,7 +3481,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.064520"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873150",
@@ -3496,7 +3496,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.064529"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873148",
@@ -3511,7 +3511,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.064545"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873151",
@@ -3526,7 +3526,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.064555"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873149",
@@ -3541,7 +3541,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.064565"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873152",
@@ -3556,7 +3556,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.064575"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873153",
@@ -3571,7 +3571,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.064585"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873154",
@@ -3586,7 +3586,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.064594"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873155",
@@ -3601,7 +3601,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.064604"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873156",
@@ -3616,7 +3616,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.257795"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873157",
@@ -3631,7 +3631,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.257820"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873158",
@@ -3646,7 +3646,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.257828"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873159",
@@ -3661,7 +3661,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.257836"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873160",
@@ -3676,7 +3676,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.257843"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873164",
@@ -3691,7 +3691,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.257849"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873162",
@@ -3706,7 +3706,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.257856"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873165",
@@ -3721,7 +3721,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.257864"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873166",
@@ -3736,7 +3736,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.257871"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873161",
@@ -3751,7 +3751,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.257878"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873163",
@@ -3766,7 +3766,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.257886"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873167",
@@ -3781,7 +3781,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.257893"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873168",
@@ -3796,7 +3796,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.257900"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873169",
@@ -3811,7 +3811,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.257906"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873170",
@@ -3826,7 +3826,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.257949"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873171",
@@ -3841,7 +3841,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.257980"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873181",
@@ -3856,7 +3856,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.487629"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873174",
@@ -3871,7 +3871,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.487640"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873179",
@@ -3886,7 +3886,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.487644"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873176",
@@ -3901,7 +3901,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.487647"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873177",
@@ -3916,7 +3916,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.487650"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873178",
@@ -3931,7 +3931,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.487654"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873185",
@@ -3946,7 +3946,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.487657"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873173",
@@ -3961,7 +3961,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.487660"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873180",
@@ -3976,7 +3976,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.487664"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873186",
@@ -3991,7 +3991,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.487667"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873182",
@@ -4006,7 +4006,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.487670"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873184",
@@ -4021,7 +4021,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.487673"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873175",
@@ -4036,7 +4036,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.487676"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873172",
@@ -4051,7 +4051,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.487679"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873183",
@@ -4066,7 +4066,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.487682"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     },
     {
       "id": "401873187",
@@ -4081,7 +4081,7 @@
       "is_overridden": false,
       "override_home_score": null,
       "override_away_score": null,
-      "last_updated": "2026-11-27T17:01:57.487685"
+      "last_updated": "2026-11-29T22:11:22.239Z"
     }
   ]
 }
