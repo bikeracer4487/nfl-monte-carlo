@@ -8,7 +8,7 @@ Everything runs in the browser. The simulation engine (standings, NFL tiebreaker
 
 - **Standings**: current records with division, conference and point totals
 - **Schedule**: browse weeks and enter what-if scores for any game; standings and simulations use them
-- **Simulation**: 1,000 to 1,000,000 seasons; playoff, division, #1 seed and per-seed odds for every team, split by conference or division
+- **Simulation**: 1,000 to 1,000,000 seasons; playoff, division, #1 seed and per-seed odds for every team, split by conference or division. Outcomes that are certain show as Clinched, Eliminated or Out in place of a percentage
 - **Paths**: what each team needs to get in and what knocks it out: playoff odds at every final record, the games that move its odds most, and Clinched / Eliminated once the records prove it
 - **Scenarios**: NFL-style lists of this week's results that clinch a spot or eliminate a team ("a win and a Denver loss"). In the last two or three weeks every remaining result is checked, which makes them exact
 

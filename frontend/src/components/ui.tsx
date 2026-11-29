@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
 import clsx from 'clsx';
-import { AlertCircle, AlertTriangle } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Check, X } from 'lucide-react';
 import type { Team } from '../lib/api';
 import { inkOn, logoOnDark } from '../lib/teams';
 
@@ -111,6 +111,41 @@ export const Tag = ({ tone = 'brand', children }: { tone?: 'brand' | 'light'; ch
     {children}
   </span>
 );
+
+/**
+ * Shown in place of a percentage once the outcome is certain: a green slab
+ * for something clinched, a dark one for something that can no longer happen.
+ */
+export const SettledSlab = ({
+  outcome,
+  label,
+  size = 'small',
+  className,
+}: {
+  outcome: 'clinched' | 'out';
+  label: string;
+  size?: 'small' | 'large';
+  className?: string;
+}) => {
+  const Icon = outcome === 'clinched' ? Check : X;
+  return (
+    <span
+      className={clsx(
+        'slant display inline-flex items-center justify-center tracking-wider',
+        size === 'large' ? 'px-3.5 py-2 text-[19px]' : 'px-2.5 py-1 text-[13px]',
+        outcome === 'clinched'
+          ? 'bg-pos text-navy'
+          : 'bg-navy-deep text-mut shadow-[inset_0_0_0_1px_rgba(169,185,214,0.45)]',
+        className
+      )}
+    >
+      <span className="unslant flex items-center gap-1.5">
+        <Icon size={size === 'large' ? 18 : 14} strokeWidth={3.5} aria-hidden />
+        {label}
+      </span>
+    </span>
+  );
+};
 
 export const PageMessage = ({ tone = 'muted', children }: { tone?: 'muted' | 'error'; children: ReactNode }) => (
   <div className={clsx('p-8 font-medium', tone === 'error' ? 'text-neg' : 'text-mut')}>{children}</div>

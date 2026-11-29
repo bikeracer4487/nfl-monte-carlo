@@ -6,7 +6,15 @@
  * scores feed the points-based tiebreakers.
  */
 
-import { MIN_RUNG_SEASONS, provenStatuses, type LadderRung, type PathGame, type PathStatus, type PathsData } from './paths';
+import {
+  MIN_RUNG_SEASONS,
+  provenStatuses,
+  type LadderRung,
+  type PathGame,
+  type PathStatus,
+  type PathsData,
+  type Proven,
+} from './paths';
 import { MAX_WEEK_GAMES, recordScenarios, simulatedScenarios, weekGames, type ConferenceScenarios } from './scenarios';
 import { calculateStandings } from './standings';
 import { determineDivisionWinners, seedConference, type Season } from './tiebreakers';
@@ -332,10 +340,22 @@ export function simulateSeason(games: Game[], teams: Team[], options: SimulateOp
     else if (n && !missed) status = 'always-in';
     else if (n && !madeIt) status = 'always-out';
 
+    // With the season over, a count of every season or of none settles a prize.
+    const settled = (provenIn: boolean, provenOut: boolean, seasons: number): Proven => {
+      if (provenIn || (seasonOver && seasons === n)) return 'clinched';
+      if (provenOut || (seasonOver && seasons === 0)) return 'out';
+      return null;
+    };
+    const eliminated = status === 'eliminated';
+
     const st = current.get(id)!;
     pathTeams[id] = {
       status,
-      clinchedDivision: proof.clinchedDivision || (seasonOver && c.division === n),
+      proven: {
+        playoffs: status === 'clinched' ? 'clinched' : eliminated ? 'out' : null,
+        division: settled(proof.clinchedDivision, proof.noDivision || eliminated, c.division),
+        topSeed: settled(proof.clinchedTopSeed, proof.noTopSeed || eliminated, c.seeds[1]),
+      },
       wins: st.wins,
       losses: st.losses,
       ties: st.ties,
