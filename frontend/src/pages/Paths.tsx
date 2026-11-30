@@ -73,6 +73,20 @@ const describeAlive = (path: TeamPath): { getsIn: string; goesOut: string } => {
     };
   }
 
+  // In (or out) in every simulated season, with only a season found by search to say otherwise.
+  if (!ladder.some((rung) => rung.playoffs > 0)) {
+    return {
+      getsIn: `Only with a great deal of help. No simulated season got them in, even ${winningOut(path)} (${recordAfter(path, remaining)}), but a search found one that does.`,
+      goesOut: 'Nearly any result. Every simulated season kept them out.',
+    };
+  }
+  if (!ladder.some((rung) => rung.playoffs < rung.seasons)) {
+    return {
+      getsIn: 'Nearly any result. Every simulated season had them in.',
+      goesOut: `Only a great deal going wrong. No simulated season kept them out, even ${losingOut(path)} (${recordAfter(path, 0)}), but a search found one that does.`,
+    };
+  }
+
   let getsIn: string;
   if (winsToGetIn === null) {
     getsIn = `Needs help. ${capital(winningOut(path))} (${recordAfter(path, remaining)}) got them in ${rate(top.playoffs, top.seasons)} of the time.`;
@@ -137,13 +151,13 @@ const describeSettled = (path: TeamPath, status: PathStatus, team?: Team): strin
       const worst = remaining
         ? `, including ${ladder[0].seasons.toLocaleString()} that had them ${losingOut(path)} (${recordAfter(path, 0)})`
         : '';
-      return `Made the playoffs in every simulated season${worst}. The records alone do not prove it yet, so this is not marked clinched.`;
+      return `Made the playoffs in every simulated season${worst}. That is not proven, so this is not marked clinched, but a search found no season where they miss.`;
     }
     case 'always-out': {
       const best = remaining
         ? `, including ${ladder[remaining].seasons.toLocaleString()} that had them ${winningOut(path)} (${recordAfter(path, remaining)})`
         : '';
-      return `Missed the playoffs in every simulated season${best}. The records alone do not rule them out yet, so this is not marked eliminated.`;
+      return `Missed the playoffs in every simulated season${best}. That is not proven, so this is not marked eliminated, but a search found no season that gets them in.`;
     }
     default:
       return '';

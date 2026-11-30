@@ -425,13 +425,14 @@ describe('paths', () => {
   it('measures how a game moves a team', () => {
     // Two seasons in three the home team won; the team made the playoffs in most of those.
     const open = { playoffs: null, division: null, topSeed: null };
+    const none = { playoffs: false, division: false, topSeed: false };
     const paths: PathsData = {
       games: [{ id: 'g1', week: 13, home: 'A', away: 'B' }],
       homeWins: [6000],
       scenarios: {},
       teams: {
-        A: { status: 'alive', proven: open, wins: 6, losses: 5, ties: 0, remaining: 1, playoffs: 5000, ladder: [], playoffsWhenHomeWon: [4500] },
-        C: { status: 'alive', proven: open, wins: 6, losses: 5, ties: 0, remaining: 0, playoffs: 6000, ladder: [], playoffsWhenHomeWon: [3010] },
+        A: { status: 'alive', proven: open, found: none, wins: 6, losses: 5, ties: 0, remaining: 1, playoffs: 5000, ladder: [], playoffsWhenHomeWon: [4500] },
+        C: { status: 'alive', proven: open, found: none, wins: 6, losses: 5, ties: 0, remaining: 0, playoffs: 6000, ladder: [], playoffsWhenHomeWon: [3010] },
       },
     };
     const [own] = gameSwings(paths, 'A', 9000);

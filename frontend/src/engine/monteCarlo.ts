@@ -13,8 +13,10 @@ import {
   type PathGame,
   type PathStatus,
   type PathsData,
-  type Proven,
+  type ProvenPrizes,
 } from './paths';
+import { divisionOutlook, topSeedOutlook } from './exhaustive';
+import { Reach, type Plan, type Prize } from './reach';
 import { MAX_WEEK_GAMES, recordScenarios, simulatedScenarios, weekGames, type ConferenceScenarios } from './scenarios';
 import { calculateStandings } from './standings';
 import { determineDivisionWinners, seedConference, type Season } from './tiebreakers';
@@ -91,10 +93,12 @@ const clamp = (value: number, low: number, high: number) => Math.min(high, Math.
 const endRungSeasons = (numSimulations: number) => clamp(numSimulations / 20, MIN_RUNG_SEASONS, 100);
 
 /**
- * Seasons to try with a team winning out (or losing out) when the main run
- * never saw it make (or miss) the playoffs, to look for a way it can happen.
+ * Seasons to try, laid out in a team's favor (or against it), when the main
+ * run gave it exactly 0% (or 100%) for something the records still allow.
  */
-const searchSeasons = (numSimulations: number) => clamp(numSimulations / 5, 200, 5000);
+const searchSeasons = (numSimulations: number) => clamp(numSimulations / 20, 100, 5000);
+
+const PRIZES: Prize[] = ['playoffs', 'division', 'topSeed'];
 
 /**
  * Simulate the season many times and report playoff odds per team.
@@ -176,8 +180,9 @@ export function simulateSeason(games: Game[], teams: Team[], options: SimulateOp
    * Play the remaining games and seed both conferences.
    *
    * @param forced A team number whose games are all decided by `forcedWin`
+   * @param plan Results laid out for some of the games
    */
-  const playSeason = (forced = -1, forcedWin = false) => {
+  const playSeason = (forced = -1, forcedWin = false, plan?: Plan) => {
     seasonWins.fill(0);
     for (let i = 0; i < simulated.length; i++) {
       const g = simulated[i];
@@ -186,8 +191,16 @@ export function simulateSeason(games: Game[], teams: Team[], options: SimulateOp
         if (homeNumber[i] === forced) homeWins = forcedWin;
         else if (awayNumber[i] === forced) homeWins = !forcedWin;
       }
+      if (plan && plan[i] >= 0) homeWins = plan[i] === 1;
       let home = poisson(POINTS_MEAN, random);
       let away = poisson(POINTS_MEAN, random);
+      if (plan && plan[i] === 2) {
+        // A laid-out tie. No season that is counted has one, so the tallies below are not kept for it.
+        g.homeScore = home;
+        g.awayScore = home;
+        homeWon[i] = false;
+        continue;
+      }
       if (homeWins && away >= home) home = away + 1;
       else if (!homeWins && home >= away) away = home + 1;
       g.homeScore = home;
@@ -260,22 +273,18 @@ export function simulateSeason(games: Game[], teams: Team[], options: SimulateOp
   // With no games left the main run is the answer (a coin toss can still split it).
   const seasonOver = simulated.length === 0 && n > 0;
 
-  // Extra seasons with one team winning out, then losing out. They give the
-  // ends of its ladder enough seasons to read, and for a team the main run
-  // always or never put in the playoffs they look for a season that goes the
-  // other way. Teams go in id order so the result does not depend on the
-  // order of `teams`.
+  // Extra seasons with one team winning out, then losing out, to give the ends
+  // of its ladder enough seasons to read. Teams go in id order so the result
+  // does not depend on the order of `teams`.
   const order = teams.map((_, i) => i).sort((a, b) => (teams[a].id < teams[b].id ? -1 : 1));
   const plan: { team: number; win: boolean; seasons: number }[] = [];
   for (const t of order) {
     const id = teams[t].id;
     const { clinched, eliminated } = proven.get(id)!;
     if (!gamesLeft[t] || clinched || eliminated || !n) continue;
-    const made = counts.get(id)!.playoffs;
     for (const win of [true, false]) {
       const rung = ladders[t][win ? gamesLeft[t] : 0];
-      const searching = win ? made === 0 : made === n;
-      const wanted = searching ? searchSeasons(n) : endRungSeasons(n);
+      const wanted = endRungSeasons(n);
       if (rung.seasons < wanted) plan.push({ team: t, win, seasons: wanted - rung.seasons });
     }
   }
@@ -294,6 +303,94 @@ export function simulateSeason(games: Game[], teams: Team[], options: SimulateOp
       rung.seasons++;
       if (seeds.some((conferenceSeeds) => conferenceSeeds.includes(id))) rung.playoffs++;
     }
+  }
+
+  // Odds of exactly 0% or 100% are settled one way or the other where
+  // possible. First by proof: the records, counting that rivals still have to
+  // play each other, may rule the prize out or lock it in. Failing that, by
+  // example: seasons are laid out in the team's favor (or against it) and
+  // played, looking for one where the tiebreakers agree.
+  const byId = [...teams].sort((a, b) => (a.id < b.id ? -1 : 1));
+  const reach = new Reach(byId, current, simulated);
+  const prizes = new Map<string, ProvenPrizes>();
+  const foundFor = new Map<string, Record<Prize, boolean>>();
+  const tries = searchSeasons(n);
+  for (const team of byId) {
+    const id = team.id;
+    const c = counts.get(id)!;
+    const proof = proven.get(id)!;
+    const held: ProvenPrizes = { playoffs: null, division: null, topSeed: null };
+    const found: Record<Prize, boolean> = { playoffs: false, division: false, topSeed: false };
+    const seasonsWon: Record<Prize, number> = { playoffs: c.playoffs, division: c.division, topSeed: c.seeds[1] };
+    const provenIn: Record<Prize, boolean> = {
+      playoffs: proof.clinched,
+      division: proof.clinchedDivision,
+      topSeed: proof.clinchedTopSeed,
+    };
+    const provenOut: Record<Prize, boolean> = {
+      playoffs: proof.eliminated,
+      division: proof.noDivision,
+      topSeed: proof.noTopSeed,
+    };
+    const won = (prize: Prize, season: ReturnType<typeof playSeason>): boolean => {
+      if (prize === 'division') return [...season.divisionWinners.values()].includes(id);
+      return season.seeds.some((seeds) => (prize === 'topSeed' ? seeds[0] === id : seeds.includes(id)));
+    };
+
+    for (const prize of PRIZES) {
+      const count = seasonsWon[prize];
+      if (!n || (count > 0 && count < n)) continue;
+      const never = count === 0;
+      if (seasonOver) {
+        // With no games left the main run is the answer.
+        held[prize] = never ? 'out' : 'clinched';
+        continue;
+      }
+      if (never ? provenOut[prize] || !reach.canWin(id, prize) : provenIn[prize] || !reach.canMiss(id, prize)) {
+        held[prize] = never ? 'out' : 'clinched';
+        continue;
+      }
+      if (prize === 'division') {
+        // A division title turns on four teams' games, few enough to try every result.
+        const outlook = divisionOutlook(decided, simulated, teams, id, never);
+        if (outlook === 'no') {
+          held[prize] = never ? 'out' : 'clinched';
+          continue;
+        }
+        if (outlook === 'yes') {
+          found[prize] = true;
+          continue;
+        }
+      }
+      for (let i = 0; i < tries && !found[prize]; i++) {
+        if (shouldCancel?.()) throw new SimulationCancelledError();
+        const laidOut = never ? reach.planToWin(id, prize, random, i) : reach.planToMiss(id, prize, random, i);
+        if (!laidOut) break;
+        if (won(prize, playSeason(-1, false, laidOut)) === never) found[prize] = true;
+      }
+      // No example of a first seed. Work through who could finish level with
+      // the team: that either rules it out or lays out seasons worth playing.
+      if (prize === 'topSeed' && never && !found[prize]) {
+        const outlook = topSeedOutlook(
+          decided,
+          simulated,
+          teams,
+          id,
+          (laidOut) => won(prize, playSeason(-1, false, laidOut)),
+          random
+        );
+        if (outlook === 'no') held[prize] = 'out';
+        else if (outlook === 'yes') found[prize] = true;
+      }
+    }
+
+    // One prize settles another: no playoffs means no division title, and so on.
+    if (held.playoffs === 'out') held.division = 'out';
+    if (held.division === 'out') held.topSeed = 'out';
+    if (held.topSeed === 'clinched') held.division = 'clinched';
+    if (held.division === 'clinched') held.playoffs = 'clinched';
+    prizes.set(id, held);
+    foundFor.set(id, found);
   }
 
   report(100);
@@ -331,31 +428,23 @@ export function simulateSeason(games: Game[], teams: Team[], options: SimulateOp
     };
 
     const ladder = ladders[t];
-    const madeIt = ladder.some((rung) => rung.playoffs > 0);
-    const missed = ladder.some((rung) => rung.playoffs < rung.seasons);
-    const proof = proven.get(id)!;
+    const held = prizes.get(id)!;
+    const found = foundFor.get(id)!;
+    // In and out of the playoffs both seen: in the main run, with the team
+    // winning or losing out, or in a season laid out to show it.
+    const madeIt = ladder.some((rung) => rung.playoffs > 0) || (c.playoffs === 0 && found.playoffs);
+    const missed = ladder.some((rung) => rung.playoffs < rung.seasons) || (c.playoffs === n && found.playoffs);
     let status: PathStatus = 'alive';
-    if (proof.clinched || (seasonOver && !missed)) status = 'clinched';
-    else if (proof.eliminated || (seasonOver && !madeIt)) status = 'eliminated';
+    if (held.playoffs === 'clinched') status = 'clinched';
+    else if (held.playoffs === 'out') status = 'eliminated';
     else if (n && !missed) status = 'always-in';
     else if (n && !madeIt) status = 'always-out';
-
-    // With the season over, a count of every season or of none settles a prize.
-    const settled = (provenIn: boolean, provenOut: boolean, seasons: number): Proven => {
-      if (provenIn || (seasonOver && seasons === n)) return 'clinched';
-      if (provenOut || (seasonOver && seasons === 0)) return 'out';
-      return null;
-    };
-    const eliminated = status === 'eliminated';
 
     const st = current.get(id)!;
     pathTeams[id] = {
       status,
-      proven: {
-        playoffs: status === 'clinched' ? 'clinched' : eliminated ? 'out' : null,
-        division: settled(proof.clinchedDivision, proof.noDivision || eliminated, c.division),
-        topSeed: settled(proof.clinchedTopSeed, proof.noTopSeed || eliminated, c.seeds[1]),
-      },
+      proven: held,
+      found,
       wins: st.wins,
       losses: st.losses,
       ties: st.ties,

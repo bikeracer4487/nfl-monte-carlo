@@ -5,7 +5,7 @@ import clsx from 'clsx';
 import { useSimulation } from '../context/SimulationContext';
 import { formatProbability } from '../lib/format';
 import { useTeamMap, type TeamMap } from '../lib/teams';
-import { provenPrizes, type Proven, type ProvenPrizes } from '../engine/paths';
+import { provenPrizes, shownOdds, type Proven, type ProvenPrizes, type TeamPath } from '../engine/paths';
 import { PageHeader, Segmented, SettledSlab, TeamBadge } from '../components/ui';
 import { SimulationBanners, SimulationRunner } from '../components/SimulationRunner';
 
@@ -93,8 +93,9 @@ export const Simulation = () => {
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
             <p className="max-w-3xl text-sm text-mut">
               Simulated {result.num_simulations.toLocaleString()} seasons in {result.execution_time.toFixed(2)}s.
-              Clinched, Eliminated and Out are certain, whatever the remaining games bring. A plain 100.0% or
-              0.0% is only what every simulated season gave.
+              Clinched, Eliminated and Out are certain, whatever the remaining games bring. Odds of {'<0.1%'} or{' '}
+              {'>99.9%'} include outcomes no simulated season produced but a search showed can still happen. A plain
+              0.0% or 100.0% is the rare case where neither could be shown.
             </p>
             <Segmented label="Group results by" options={GROUPINGS} value={grouping} onChange={setGrouping} />
           </div>
@@ -113,6 +114,7 @@ export const Simulation = () => {
                 rows={group.rows}
                 teamMap={teamMap}
                 provenOf={provenOf}
+                foundOf={(teamId) => result.paths.teams[teamId]?.found}
                 sortConfig={sortConfig}
                 onSort={handleSort}
               />
@@ -133,6 +135,7 @@ const ResultsTable = ({
   rows,
   teamMap,
   provenOf,
+  foundOf,
   sortConfig,
   onSort,
 }: {
@@ -140,6 +143,8 @@ const ResultsTable = ({
   rows: [string, TeamSimulationStats][];
   teamMap: TeamMap;
   provenOf: (teamId: string) => ProvenPrizes | undefined;
+  /** Per prize: a season was found that goes against odds of exactly 0% or 100%. */
+  foundOf: (teamId: string) => TeamPath['found'] | undefined;
   sortConfig: SortConfig;
   onSort: (key: SortKey) => void;
 }) => (
@@ -170,6 +175,7 @@ const ResultsTable = ({
           {rows.map(([teamId, stats]) => {
             const team = teamMap[teamId];
             const proven = provenOf(teamId);
+            const found = foundOf(teamId);
             return (
               <tr
                 key={teamId}
@@ -183,13 +189,23 @@ const ResultsTable = ({
                 </td>
                 <td className="display px-3 py-2 text-[21px]">{stats.average_wins.toFixed(1)}</td>
                 <td className="px-3 py-2">
-                  <ProbabilityBar value={stats.playoff_probability} proven={proven?.playoffs} outLabel="Eliminated" />
+                  <ProbabilityBar
+                    value={shownOdds(stats.playoff_probability, !!found?.playoffs)}
+                    proven={proven?.playoffs}
+                    outLabel="Eliminated"
+                  />
                 </td>
                 <td className="px-3 py-2">
-                  <ProbabilityBar value={stats.division_win_probability} proven={proven?.division} />
+                  <ProbabilityBar
+                    value={shownOdds(stats.division_win_probability, !!found?.division)}
+                    proven={proven?.division}
+                  />
                 </td>
                 <td className="px-3 py-2">
-                  <ProbabilityBar value={stats.first_seed_probability} proven={proven?.topSeed} />
+                  <ProbabilityBar
+                    value={shownOdds(stats.first_seed_probability, !!found?.topSeed)}
+                    proven={proven?.topSeed}
+                  />
                 </td>
               </tr>
             );
@@ -236,7 +252,8 @@ const SortHeader: React.FC<SortHeaderProps> = ({ label, sortKey, sortConfig, onS
 /**
  * A probability as a bar and a number. Once the outcome is certain it shows a
  * slab instead, so a proven result reads differently from a 100.0% or 0.0%
- * that is only what the simulated seasons happened to give.
+ * that is only what the simulated seasons happened to give. Those are rare:
+ * the run settles most of them one way or the other (see `shownOdds`).
  */
 const ProbabilityBar = ({
   value,
@@ -256,7 +273,14 @@ const ProbabilityBar = ({
       />
     </div>
   ) : (
-    <div className="flex items-center gap-2">
+    <div
+      className="flex items-center gap-2"
+      title={
+        value === 0 || value === 1
+          ? 'What every simulated season gave. Not proven, and no season going the other way was found.'
+          : undefined
+      }
+    >
       <div className="slant ml-1 h-2.5 min-w-[48px] flex-1 overflow-hidden bg-white/15">
         <div className="h-full bg-brand" style={{ width: `${value * 100}%` }} />
       </div>

@@ -49,6 +49,11 @@ export interface TeamPath {
   status: PathStatus;
   /** What the records prove. Odds of 100% or 0% that are not listed here are only what the simulation saw. */
   proven: ProvenPrizes;
+  /**
+   * Per prize: the main run gave exactly 0% or 100%, but a search then found
+   * a season that goes the other way. Such odds are shown as <0.1% or >99.9%.
+   */
+  found: Record<keyof ProvenPrizes, boolean>;
   /** Record when the simulation ran. */
   wins: number;
   losses: number;
@@ -190,6 +195,15 @@ export function provenPrizes(path: TeamPath, teamId: string, scenarios?: Confere
   // No playoff spot means no division title and no first seed either.
   if (playoffs === 'out') return { playoffs, division: 'out', topSeed: 'out' };
   return { ...path.proven, playoffs };
+}
+
+/**
+ * A team's odds of a prize, for display. Exactly 0 or 1 is kept for odds
+ * nothing contradicts; where a search found a season going the other way the
+ * value is nudged off the end, so it formats as <0.1% or >99.9%.
+ */
+export function shownOdds(odds: number, found: boolean): number {
+  return found ? Math.min(1 - 1e-9, Math.max(1e-9, odds)) : odds;
 }
 
 // -----------------------------------------------------------------------------
