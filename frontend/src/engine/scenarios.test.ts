@@ -11,17 +11,33 @@ import scheduleSnapshot from '../data/schedule.json';
 const teams = teamsSnapshot.teams as Team[];
 const conferenceOf = new Map(teams.map((t) => [t.id, t.conference]));
 
-/** The real schedule with every open game through `lastWeek` given a made-up result. */
-const playedThrough = (lastWeek: number, keepOpen: (g: Game) => boolean = () => false): Game[] => {
+// A made-up season on the real schedule. Only who plays whom, and in which
+// week, comes from the snapshot: every result is made up, so these tests do
+// not change when the snapshot gets new scores. The team earlier in id order
+// wins three games in four, which leaves some teams far enough behind to be
+// eliminated with games still to play.
+const schedule = [...(scheduleSnapshot.games as Game[])].sort((a, b) => a.id.localeCompare(b.id));
+const strength = new Map([...teams].sort((a, b) => a.id.localeCompare(b.id)).map((t, i) => [t.id, i]));
+const madeUpHomeWin = new Map<string, boolean>();
+{
   let seed = 12345;
-  const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
-  return (scheduleSnapshot.games as Game[]).map((g) => {
-    if (g.is_completed || g.week > lastWeek) return g;
-    const homeWins = random() < 0.5;
-    if (keepOpen(g)) return g;
-    return { ...g, is_completed: true, home_score: homeWins ? 24 : 17, away_score: homeWins ? 17 : 24 };
+  for (const g of schedule) {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    const homeFavored = strength.get(g.home_team_id)! < strength.get(g.away_team_id)!;
+    madeUpHomeWin.set(g.id, seed / 2147483648 < 0.75 ? homeFavored : !homeFavored);
+  }
+}
+
+/** The made-up season with every game through `lastWeek` played, except those in `keepOpen`. */
+const playedThrough = (lastWeek: number, keepOpen: Set<string> = new Set()): Game[] =>
+  schedule.map((g) => {
+    const base = { ...g, is_overridden: false, override_home_score: null, override_away_score: null };
+    if (g.week > lastWeek || keepOpen.has(g.id)) {
+      return { ...base, is_completed: false, home_score: null, away_score: null };
+    }
+    const homeWins = madeUpHomeWin.get(g.id)!;
+    return { ...base, is_completed: true, home_score: homeWins ? 24 : 17, away_score: homeWins ? 17 : 24 };
   });
-};
 
 const split = (games: Game[]) => {
   const decided: DecidedGame[] = [];
@@ -91,8 +107,8 @@ function bruteForce(decided: DecidedGame[], open: PathGame[], conference: string
 
 describe('enumerateConference', () => {
   // Week 18 plus three week 17 games per conference: 11 games, 2,048 seasons.
-  let kept = 0;
-  const games = playedThrough(17, (g) => g.week === 17 && kept++ < 6);
+  const sixFromWeek17 = new Set(schedule.filter((g) => g.week === 17).slice(0, 6).map((g) => g.id));
+  const games = playedThrough(17, sixFromWeek17);
   const { decided, open } = split(games);
 
   it.each(['AFC', 'NFC'])('matches the playoff picture built from scratch for every season (%s)', (conference) => {
