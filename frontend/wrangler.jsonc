@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Static-assets-only Worker serving the built site at www.dougmason.tech/playoffs.
+  // Cloudflare Pages can't serve a site under a path, so this uses Workers static assets.
+  "name": "nfl-playoffs",
+  "compatibility_date": "2026-11-28",
+  "assets": {
+    "directory": "./dist",
+    // Files at the root of dist/ are served under /playoffs/. Vite's `base` must match (vite.config.ts).
+    "base_path": "/playoffs",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  },
+  "routes": [
+    // Matches /playoffs, /playoffs/ and everything below it on www. The bare domain
+    // redirects to www with a Cloudflare Redirect Rule (dashboard, not this file).
+    { "pattern": "www.dougmason.tech/playoffs*", "zone_name": "dougmason.tech" }
+  ],
+  "workers_dev": false,
+  "preview_urls": false
+}

@@ -1,47 +1,19 @@
-import axios from 'axios';
+/**
+ * Data access for the UI. Everything runs in the browser: teams and the
+ * schedule come from the JSON snapshot bundled in src/data/, and what-if
+ * overrides are kept in localStorage. Refresh the snapshot with
+ * `npm run update-data`.
+ *
+ * Functions stay async so pages can keep using them through React Query.
+ */
 
-const API_BASE_URL = 'http://localhost:8000';
+import scheduleSnapshot from '../data/schedule.json';
+import teamsSnapshot from '../data/teams.json';
+import { calculateStandings } from '../engine/standings';
+import { toDecided, type DecidedGame, type Game, type Team } from '../engine/types';
 
-export interface Team {
-  id: string;
-  abbreviation: string;
-  name: string;
-  display_name: string;
-  location: string;
-  conference: string;
-  division: string;
-  color?: string;
-  logo_url?: string;
-}
-
-export interface Game {
-  id: string;
-  week: number;
-  season: number;
-  home_team_id: string;
-  away_team_id: string;
-  date: string;
-  is_completed: boolean;
-  home_score?: number;
-  away_score?: number;
-  home_moneyline?: number;
-  away_moneyline?: number;
-  home_win_probability?: number;
-  away_win_probability?: number;
-  is_overridden: boolean;
-  override_home_score?: number;
-  override_away_score?: number;
-  override_home_moneyline?: number;
-  override_away_moneyline?: number;
-  last_updated?: string;
-  odds_source?: string;
-  /** Home team's point spread: -3.5 means the home team is favored by 3.5. */
-  home_spread?: number | null;
-  /** Sportsbook the spread came from. */
-  spread_provider?: string | null;
-  /** When the spread was last checked. */
-  spread_updated?: string | null;
-}
+export type { Game, Team } from '../engine/types';
+export type { SimulationResult, TeamSimulationStats } from '../engine/monteCarlo';
 
 export interface Standing {
   team_id: string;
@@ -61,140 +33,141 @@ export interface Standing {
   net_points: number;
 }
 
-export interface SimulationResult {
-  num_simulations: number;
-  execution_time: number;
-  team_stats: Record<string, TeamSimulationStats>;
-}
-
-export interface TeamSimulationStats {
-  playoff_probability: number;
-  division_win_probability: number;
-  first_seed_probability: number;
-  average_wins: number;
-  seed_probabilities: Record<number, number>;
-}
-
-export type SimulationJobStatus =
-  | 'pending'
-  | 'running'
-  | 'completed'
-  | 'cancelled'
-  | 'error';
-
-export interface SimulationJob {
-  job_id: string;
-  status: SimulationJobStatus;
-  progress: number;
-  message: string;
-  num_simulations: number;
-  random_seed?: number;
-  result?: SimulationResult | null;
-  error?: string;
-  execution_time?: number;
-  created_at?: number;
-  started_at?: number;
-  completed_at?: number;
-}
-
-export const api = axios.create({
-  baseURL: API_BASE_URL,
-});
-
-export const getTeams = async (): Promise<Team[]> => {
-  const response = await api.get('/teams');
-  return response.data;
-};
-
-export const getSchedule = async (week?: number): Promise<Game[]> => {
-  const response = await api.get('/schedule', { params: { week } });
-  return response.data;
-};
-
-export const getStandings = async (): Promise<Standing[]> => {
-  const response = await api.get('/standings');
-  return response.data;
-};
-
-export const runSimulation = async (
-  numSimulations: number,
-  randomSeed?: number
-): Promise<SimulationResult> => {
-  const payload: { num_simulations: number; random_seed?: number } = {
-    num_simulations: numSimulations,
-  };
-
-  if (typeof randomSeed === 'number') {
-    payload.random_seed = randomSeed;
-  }
-
-  const response = await api.post('/simulate', payload);
-  return response.data;
-};
-
-interface OverrideResponse {
-  status: string;
-  game: Game;
-}
-
-export const setOverride = async (
-  gameId: string, 
-  homeScore?: number, 
-  awayScore?: number, 
-  isOverridden: boolean = true,
-  homeMoneyline?: number,
-  awayMoneyline?: number
-): Promise<OverrideResponse> => {
-  const response = await api.post('/override', {
-    game_id: gameId,
-    home_score: homeScore,
-    away_score: awayScore,
-    is_overridden: isOverridden,
-    home_moneyline: homeMoneyline,
-    away_moneyline: awayMoneyline
-  });
-  return response.data;
-};
-
-export const resetOverrides = async (): Promise<{ status: string; message: string }> => {
-  const response = await api.post('/overrides/reset');
-  return response.data;
-};
-
 export interface ScheduleStatus {
   has_overrides: boolean;
+  /** When the schedule or the overrides last changed (ISO). */
   last_updated: string | null;
   season?: number;
 }
 
-export const getScheduleStatus = async (): Promise<ScheduleStatus> => {
-  const response = await api.get('/schedule/status');
-  return response.data;
-};
-
-export const startSimulationJob = async (
-  numSimulations: number,
-  randomSeed?: number
-): Promise<SimulationJob> => {
-  const payload: { num_simulations: number; random_seed?: number } = {
-    num_simulations: numSimulations,
-  };
-
-  if (typeof randomSeed === 'number') {
-    payload.random_seed = randomSeed;
-  }
-
-  const response = await api.post('/simulation-jobs', payload);
-  return response.data;
-};
-
-export const getSimulationJob = async (jobId: string): Promise<SimulationJob> => {
-  const response = await api.get(`/simulation-jobs/${jobId}`);
-  return response.data;
-};
-
-export async function cancelSimulationJob(jobId: string): Promise<SimulationJob> {
-  const response = await api.delete(`/simulation-jobs/${jobId}`);
-  return response.data;
+interface StoredOverride {
+  home_score?: number | null;
+  away_score?: number | null;
 }
 
+interface StoredOverrides {
+  updated_at: string | null;
+  games: Record<string, StoredOverride>;
+}
+
+export const SEASON: number = scheduleSnapshot.season;
+const SNAPSHOT_GAMES = scheduleSnapshot.games as Game[];
+const TEAMS = teamsSnapshot.teams as Team[];
+const OVERRIDES_KEY = `nfl-monte-carlo:overrides:${SEASON}`;
+
+// Storage can be missing or throw (private windows, blocked site data). The app
+// still works then; overrides just don't survive a reload.
+let memoryOverrides: StoredOverrides = { updated_at: null, games: {} };
+
+function loadOverrides(): StoredOverrides {
+  try {
+    const raw = localStorage.getItem(OVERRIDES_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as StoredOverrides;
+      if (parsed && typeof parsed.games === 'object') memoryOverrides = parsed;
+    }
+  } catch {
+    // fall back to the in-memory copy
+  }
+  return memoryOverrides;
+}
+
+function saveOverrides(next: StoredOverrides) {
+  memoryOverrides = next;
+  try {
+    localStorage.setItem(OVERRIDES_KEY, JSON.stringify(next));
+  } catch {
+    // in-memory only
+  }
+}
+
+/** The season's games with the user's overrides applied. */
+function gamesWithOverrides(): Game[] {
+  const { games: overrides } = loadOverrides();
+  return SNAPSHOT_GAMES.map((g) => {
+    const o = overrides[g.id];
+    if (!o) return { ...g, is_overridden: false, override_home_score: null, override_away_score: null };
+    return {
+      ...g,
+      is_overridden: true,
+      override_home_score: o.home_score ?? null,
+      override_away_score: o.away_score ?? null,
+    };
+  });
+}
+
+/** The current games, for handing to the simulation worker. */
+export const getCurrentGames = (): Game[] => gamesWithOverrides();
+
+export const getAllTeams = (): Team[] => TEAMS;
+
+export const getTeams = async (): Promise<Team[]> => TEAMS;
+
+export const getSchedule = async (week?: number): Promise<Game[]> => {
+  const games = gamesWithOverrides();
+  return week === undefined ? games : games.filter((g) => g.week === week);
+};
+
+/** Standings from real results plus any complete what-if scores. */
+export const getStandings = async (): Promise<Standing[]> => {
+  const decided = gamesWithOverrides()
+    .map(toDecided)
+    .filter((g): g is DecidedGame => g !== null);
+  const standings = calculateStandings(decided, TEAMS);
+  return TEAMS.map((team) => {
+    const s = standings.get(team.id)!;
+    return {
+      team_id: team.id,
+      team_name: team.name,
+      wins: s.wins,
+      losses: s.losses,
+      ties: s.ties,
+      win_percentage: s.winPct,
+      division_wins: s.divisionWins,
+      division_losses: s.divisionLosses,
+      division_ties: s.divisionTies,
+      conference_wins: s.conferenceWins,
+      conference_losses: s.conferenceLosses,
+      conference_ties: s.conferenceTies,
+      points_for: s.pointsFor,
+      points_against: s.pointsAgainst,
+      net_points: s.netPoints,
+    };
+  });
+};
+
+/** Set (or with isOverridden=false, clear) a what-if score for one game. */
+export const setOverride = async (
+  gameId: string,
+  homeScore?: number,
+  awayScore?: number,
+  isOverridden: boolean = true
+): Promise<{ status: string; game: Game }> => {
+  if (!SNAPSHOT_GAMES.some((g) => g.id === gameId)) throw new Error(`Game not found: ${gameId}`);
+
+  const current = loadOverrides();
+  const games = { ...current.games };
+  if (isOverridden) games[gameId] = { home_score: homeScore ?? null, away_score: awayScore ?? null };
+  else delete games[gameId];
+  saveOverrides({ updated_at: new Date().toISOString(), games });
+
+  return { status: 'success', game: gamesWithOverrides().find((g) => g.id === gameId)! };
+};
+
+export const resetOverrides = async (): Promise<{ status: string; message: string }> => {
+  saveOverrides({ updated_at: new Date().toISOString(), games: {} });
+  return { status: 'success', message: 'All overrides reset' };
+};
+
+export const getScheduleStatus = async (): Promise<ScheduleStatus> => {
+  const { updated_at, games } = loadOverrides();
+  const times = [scheduleSnapshot.cached_at, updated_at]
+    .filter((t): t is string => !!t)
+    .map((t) => new Date(t).getTime())
+    .filter((t) => !Number.isNaN(t));
+  return {
+    has_overrides: Object.keys(games).length > 0,
+    last_updated: times.length ? new Date(Math.max(...times)).toISOString() : null,
+    season: SEASON,
+  };
+};

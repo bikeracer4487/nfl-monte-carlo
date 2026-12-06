@@ -2,24 +2,22 @@
   "name": "nfl-monte-carlo-gui",
   "private": true,
   "version": "1.0.0",
-  "description": "Electron + React desktop app for NFL Monte Carlo playoff simulations",
+  "description": "Browser app for NFL Monte Carlo playoff simulations",
   "author": "NFL Monte Carlo",
   "type": "module",
-  "main": "dist-electron/main.cjs",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && tsc -p electron/tsconfig.json",
+    "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "electron": "tsc -p electron/tsconfig.json && wait-on tcp:5173 && cross-env NODE_ENV=development electron .",
-    "electron:build": "vite build && tsc -p electron/tsconfig.json && electron-builder",
-    "start": "concurrently -k \"npm run dev\" \"npm run electron\""
+    "test": "vitest run",
+    "update-data": "node scripts/update-data.mjs",
+    "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
     "@fontsource/barlow": "^5.3.0",
     "@fontsource/barlow-condensed": "^5.3.0",
     "@tanstack/react-query": "^5.90.10",
-    "axios": "^1.13.2",
     "clsx": "^2.1.1",
     "lucide-react": "^0.554.0",
     "react": "^19.2.0",
@@ -35,10 +33,6 @@
     "@types/react-dom": "^19.2.2",
     "@vitejs/plugin-react": "^5.1.0",
     "autoprefixer": "^10.4.22",
-    "concurrently": "^9.2.1",
-    "cross-env": "^10.1.0",
-    "electron": "^39.2.2",
-    "electron-builder": "^26.0.12",
     "eslint": "^9.39.1",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",
@@ -48,38 +42,10 @@
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.3",
     "vite": "^7.2.2",
-    "wait-on": "^9.0.3"
+    "vitest": "^3.2.7",
+    "wrangler": "^4.169.0"
   },
-  "build": {
-    "appId": "com.nflmontecarlo.simulator",
-    "productName": "NFL Monte Carlo",
-    "directories": {
-      "output": "dist"
-    },
-    "extraResources": [
-      {
-        "from": "../dist",
-        "to": ".",
-        "filter": [
-          "nfl_api_server*"
-        ]
-      },
-      {
-        "from": "../backend/data",
-        "to": "data"
-      }
-    ],
-    "files": [
-      "dist/**/*",
-      "dist-electron/**/*"
-    ],
-    "win": {
-      "target": "nsis",
-      "icon": "../final_icon.png"
-    },
-    "mac": {
-      "target": "dmg",
-      "icon": "../icon.icns"
-    }
+  "engines": {
+    "node": ">=20.19"
   }
 }

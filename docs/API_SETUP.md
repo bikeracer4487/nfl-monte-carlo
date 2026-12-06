@@ -1,53 +1,26 @@
-# API Setup Guide
+# Data Sources
 
-The application relies exclusively on ESPN's public endpoints for teams, schedules, and scores. There are **no third-party betting APIs** or API keys to configure. Standings are calculated locally from the game results.
+The app uses ESPN's public endpoints for teams, schedules and scores. There are no API keys. Standings are calculated in the browser from the game results.
 
-## ESPN Data Sources
+## How data gets into the app
 
-All requests go to the ESPN site API at [site.api.espn.com](https://site.api.espn.com/apis/site/v2):
+The site has no server. Teams and the schedule are bundled into the build from:
 
-- **Teams**: `/sports/football/nfl/teams`
-- **Schedule / Scores**: `/sports/football/nfl/scoreboard`
+- `frontend/src/data/teams.json`: the 32 teams with conference, division, color and logo URL
+- `frontend/src/data/schedule.json`: every regular-season game with scores for completed games
 
-These endpoints are publicly accessible and do not require authentication. Responses are cached on disk (`backend/data/` in development) so the app can run offline after the first sync. See [backend/data/README.md](../backend/data/README.md) for the cache files.
-
-## Environment Variables
-
-No configuration is needed. To override the defaults when running the backend on its own, create a `.env` file in the project root (see [`.env.example`](../.env.example)):
+`npm run update-data` (in `frontend/`) rebuilds `schedule.json` from ESPN's scoreboard API:
 
 ```
-CACHE_DIRECTORY=data
-ESPN_API_BASE_URL=https://site.api.espn.com/apis/site/v2
+https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=<season>&seasontype=2&week=<1-18>
 ```
 
-| Variable | Default | Effect |
-|----------|---------|--------|
-| `CACHE_DIRECTORY` | `data` | Where cache files are stored, relative to the directory the backend is started from. The desktop app always sets this itself, so a `.env` value is ignored there. |
-| `ESPN_API_BASE_URL` | `https://site.api.espn.com/apis/site/v2` | Base URL for all ESPN requests. |
+It reads the season from the current snapshot, or from an argument (`npm run update-data -- 2027`). If ESPN returns no games, the snapshot is left unchanged. After updating, rebuild and redeploy the site.
 
-`Config` also reads `ESPN_CORE_API_BASE_URL`, `CACHE_MAX_AGE_SCHEDULE`, `CACHE_MAX_AGE_RESULTS`, `LOG_LEVEL`, `LOG_FILE`, `DEVELOPMENT_MODE` and `MOCK_API_CALLS`, but the application does not currently act on them.
+## What-if overrides
 
-## Testing Connectivity
+Scores entered on the Schedule page are stored in the browser's `localStorage` under `nfl-monte-carlo:overrides:<season>`. They stay on that device and browser only. If storage is unavailable (for example in some private windows), overrides last until the page is reloaded.
 
-Two tests call the live ESPN API and are marked `api`. Run them to check connectivity:
+## Team logos
 
-```bash
-cd backend
-pytest -m api --no-cov
-```
-
-The rest of the suite uses fixtures and mocked HTTP, and runs offline:
-
-```bash
-cd backend
-pytest -m "not api" --no-cov
-```
-
-Both need the dev dependencies: `pip install -r backend/requirements-dev.txt`.
-
-## Troubleshooting
-
-- **ESPN API not responding**: ESPN occasionally rate-limits or returns 5xx errors. The client retries automatically; if it still fails, try again later. Cached data continues to work in the meantime.
-- **Stale data**: The app fetches the schedule only when its cache file is missing. Delete `backend/data/schedule_2026.json` and restart the app to fetch current results.
-
-That's it! No additional setup is needed beyond Python/Node dependencies.
+Logos load from ESPN's CDN (`a.espncdn.com`) at runtime. Without network access to it the app still works and shows empty logo boxes.

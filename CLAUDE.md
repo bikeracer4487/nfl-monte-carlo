@@ -4,109 +4,48 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Desktop application using Monte Carlo simulations to estimate NFL playoff probabilities using unbiased 50/50 coin flips for remaining games.
-**Architecture**: Hybrid Electron + React frontend with Python (FastAPI/NumPy) backend.
+Web app using Monte Carlo simulations to estimate NFL playoff probabilities using unbiased 50/50 coin flips for remaining games.
+**Architecture**: static React + TypeScript site (Vite). Everything runs in the browser: the simulation engine runs in a Web Worker, data is a bundled JSON snapshot, overrides live in localStorage. Deployed at www.dougmason.tech/playoffs/ as a static-assets-only Cloudflare Worker. No server.
 
 ## Quick Commands
 
 ```bash
-# Setup (First time)
-python -m venv venv
-.\venv\Scripts\activate      # Windows
-source venv/bin/activate     # Mac/Linux
-pip install -r backend/requirements-dev.txt   # includes requirements.txt + pytest-cov, requests-mock, black, flake8
-cd frontend && npm install
-
-# Development (Run entire app)
 cd frontend
-npm start           # Starts React dev server, Electron, and Python backend automatically
-
-# Backend-only Dev (api.server:app fails: server.py imports sibling simulation_jobs as top-level)
-cd backend
-uvicorn server:app --reload --app-dir api
-
-# Testing: run from backend/ (pytest.ini with markers + coverage lives there)
-cd backend
-pytest --no-cov                  # All tests, including 2 that hit the live ESPN API
-pytest -m "not api" --no-cov     # Offline tests only
-pytest tests/test_tiebreakers.py --no-cov   # Single file
-pytest                           # With coverage; exits non-zero even when all tests pass (72% < 80% gate)
-
-# Refresh scores and point spreads (from repo root; safe to run while the app is open)
-python scripts/update_scores.py              # new finals from ESPN -> backend/data, then reloads a running backend
-python scripts/update_scores.py --all-weeks  # also re-check finished weeks for corrected scores
-python scripts/update_odds.py                # spreads for unplayed games; drops the spread from games now final
-
-# Code quality (from repo root)
-black backend/src/ backend/tests/     # Format code
-flake8 backend/src/ backend/tests/    # Lint
-cd frontend && npm run lint           # ESLint
-
-# Package (see docs/BUILD_EXECUTABLES.md), needs `pip install pyinstaller`
-pyinstaller backend/api.spec           # from repo root -> dist/nfl_api_server
-cd frontend && npm run electron:build  # bundles ../dist/nfl_api_server*
+npm install
+npm run dev           # http://localhost:5173/playoffs/
+npm test              # Vitest tests (engine, formatting)
+npm run lint          # ESLint
+npm run build         # tsc -b + vite build -> frontend/dist
+npm run update-data   # refresh src/data/schedule.json from ESPN (needs network)
 ```
+
+Deploy: merging to `main` deploys the live site automatically, through Cloudflare Workers Builds (root `frontend`, build `npm run build`, deploy `npx wrangler deploy`). `npm run deploy` does the same by hand. Config in `frontend/wrangler.jsonc`.
 
 ## Architecture Overview
 
-### Layer Responsibilities
-
-**Backend** (`backend/`)
-- **API**: FastAPI server (`api/server.py`)
-- **Data Layer** (`src/data/`): ESPN API integration, JSON caching
-- **Simulation Engine** (`src/simulation/`): vectorized NumPy Monte Carlo (`monte_carlo.py`), NFL tiebreakers (`tiebreakers.py`), Poisson scores (`scores.py`). Numba is in requirements but unused.
-- **Models**: Dataclasses for Teams, Games, Standings
-
-**Frontend** (`frontend/`)
-- **Electron**: Main process, backend orchestration (`electron/main.cts`)
-- **React**: UI components, routing, state management
-- **Styling**: Tailwind CSS
-- **API Client**: `lib/api.ts` for communicating with Python backend
-
-### Data Flow
-
-1. **App Start**: Electron launches; spawns Python backend process.
-2. **Data Load**: React queries Backend API (`GET /status`, `GET /teams`, `GET /schedule`).
-3. **Simulation**: UI starts a job via POST `/simulation-jobs`, polls GET `/simulation-jobs/{id}` for progress, cancels via DELETE (`api/simulation_jobs.py`). One job at a time (409 otherwise). POST `/simulate` is the older synchronous path.
-4. **Updates**: User edits schedule -> POST `/override` -> Backend updates cache.
-5. **Score and odds refresh**: `scripts/update_scores.py` and `scripts/update_odds.py` rewrite the schedule cache -> POST `/schedule/reload` -> Backend re-reads it with overrides applied (`CacheManager.load_schedule_with_overrides`).
-
-## Critical Design Patterns
-
-### Caching Strategy
-
-The `CacheManager` (backend) is central to offline capability:
-```python
-# Cache dir = CACHE_DIRECTORY env (default: ./data relative to cwd).
-# Electron sets it to backend/data/ (gitignored). Root data/ is a tracked
-# snapshot, only used if the backend is started from the repo root.
-schedule_2026.json       # Fetched only when missing
-results_current.json     # Written by ScheduleLoader; not used by the API server
-teams.json               # Fetched only when missing
-user_overrides.json      # User's "what if" scenarios
-```
-
-### Build System
-
-- **Backend**: PyInstaller compiles `api/server.py` to a single executable.
-- **Frontend**: Electron Builder packages React app and bundles the Backend executable.
-- **Production**: Electron detects packaged environment and spawns the bundled backend executable from `resources/`.
+- `frontend/src/engine/`: pure TS, no React/DOM. `types.ts` (Game/Team, `hasResult`/`toDecided`), `standings.ts`, `tiebreakers.ts`, `monteCarlo.ts` (seedable mulberry32 RNG, Poisson scores), `paths.ts` (clinch/elimination proofs, reading path data), `scenarios.ts` (this week's clinch/elimination scenarios), `exhaustive.ts` (every remaining result for one conference), `simulation.worker.ts`, `exhaustive.worker.ts`.
+- `frontend/src/lib/api.ts`: async functions over the bundled snapshot + localStorage overrides (key `nfl-monte-carlo:overrides:<season>`). Pages use them through React Query.
+- `frontend/src/context/SimulationContext.tsx`: one Web Worker per run; cancel = `worker.terminate()`. One run feeds both the Simulation and Paths pages (`components/SimulationRunner.tsx` is the shared run button). It also owns the exhaustive check (`exactChecks`), which `lib/exhaustiveRunner.ts` spreads over several workers.
+- `frontend/src/data/`: `teams.json`, `schedule.json` (snake_case fields, from the old Python cache format).
+- `backend/`: original Python FastAPI/NumPy engine. Not used by the app; kept for reference. Its tests run from `backend/` with `pytest --no-cov`. `scripts/update_scores.py` and `scripts/update_odds.py` refresh only its cache (`backend/data/`), not the site's snapshot.
 
 ## Gotchas
 
-- **Port 8000 is hardcoded** in `frontend/src/lib/api.ts`. The backend honors `PORT`, the frontend doesn't. A leftover backend process on 8000 makes the new one fail to bind.
-- **Electron install fails silently on Node 26**: its postinstall unzips with `extract-zip`, which exits partway with code 0, so `npm start` dies with "Electron failed to install correctly". Fix: `ditto -x -k ~/Library/Caches/electron/*/electron-v<version>-darwin-arm64.zip frontend/node_modules/electron/dist`, then write `Electron.app/Contents/MacOS/Electron` (no newline) to `frontend/node_modules/electron/path.txt`. Or install under Node 22/24.
-- **Venv location**: Electron dev mode looks for `venv/` or `.venv/` at the repo root, else falls back to system `python3`.
-- **The app never refreshes scores itself**: the server fetches from ESPN only when the cache file is missing. `scripts/update_scores.py` merges new finals into `backend/data/schedule_2026.json` (it never deletes games or touches overrides) and POSTs `/schedule/reload` so a running backend re-reads the file. It does not update the tracked root `data/` snapshot unless run with `--cache-dir data`.
-- **Point spreads live on the game**: `Game.home_spread` is the home team's line (`-3.5` = home favored by 3.5), parsed from the same ESPN scoreboard call as scores (`odds[0].spread`, DraftKings). ESPN lists lines only for the next week or two and drops them once a game is final. `scripts/update_odds.py` (`ScheduleLoader.refresh_odds`) saves them and clears the spread from final games; it never records scores, and `update_scores.py` never touches spreads. The Schedule page shows the spread as an outlined tag until the game is final. The simulation ignores spreads (still 50/50).
-- **Season is one constant**: `CURRENT_SEASON` in `backend/src/data/models.py` (2026). It is the default arg everywhere and names the cache file; there is no env setting. After changing it, also replace the root `data/schedule_<year>.json` snapshot.
-- **Frontend theme ("Primetime")**: colors and fonts are Tailwind v4 `@theme` tokens in `frontend/src/index.css` (no `tailwind.config.js` values are used). Shared pieces live in `frontend/src/components/ui.tsx`; fonts are bundled via `@fontsource`, not loaded from the web.
-- **`backend/api.spec` must keep `console=True`**: Electron reads the backend's stdout through pipes, and a windowed PyInstaller build has no stdout. `*.spec` is gitignored except this file.
-- **Packaging ships `backend/data/`**: Electron Builder copies it into the app, including any cached schedule and `user_overrides.json`.
-- **Most `Config` settings are inert**: only `CACHE_DIRECTORY` and `ESPN_API_BASE_URL` take effect. `LOG_LEVEL`, `LOG_FILE`, `CACHE_MAX_AGE_*`, `ESPN_CORE_API_BASE_URL`, `DEVELOPMENT_MODE` and `MOCK_API_CALLS` are read but never used (every `setup_logger(__name__)` call logs at `INFO`, no file).
+- **Data is a snapshot**: the site shows only results in `src/data/schedule.json`. Run `npm run update-data` and redeploy to pick up new games. The season comes from the snapshot's `season` field.
+- **Point spreads** (`Game.home_spread`, `-3.5` = home favored by 3.5) come from the same ESPN scoreboard call as scores (`odds[0].spread`, DraftKings). ESPN lists lines only for the next week or two, and `update-data` saves none for final games, so each refresh replaces them. The Schedule page shows the favorite's line as an outlined tag (`spreadLabel` in `lib/teams.ts`). Display only: the simulation ignores spreads.
+- **Overrides**: count only when both scores are set; then they win over the real result (same rule in `engine/types.ts` and `lib/teams.ts` `effectiveScore`).
+- **Tiebreakers** follow the full NFL procedure for ties of any size (`engine/tiebreakers.ts`), except net touchdowns, which is skipped. Results must not depend on the order of `teams.json`; a test checks this. The old Python engine still uses a shortened procedure for 3+ team ties, so its numbers differ.
+- **Paths** (`engine/paths.ts`, `pages/Paths.tsx`): `simulateSeason` also returns `paths`: per team, playoff counts by final record (the "ladder") and by each remaining game's result. After the main run it simulates extra seasons with one team winning out or losing out; those only add to the first and last ladder rungs, never to the odds. "Clinched" and "Eliminated" come from `provenStatuses`, which uses win percentage only and must stay safe (never claim either unless the records force it); teams the simulation always or never put in are "All but in" / "All but out".
+- **Certain outcomes** replace the percentage with a slab (`SettledSlab` in `components/ui.tsx`): "Clinched", "Eliminated" (playoffs) or "Out" (division, #1 seed). They come from `provenPrizes` (`engine/paths.ts`): the records, or the exhaustive check for the playoff column. A 100.0% or 0.0% that is only what the simulation saw stays a plain number; never show the slab for those.
+- **Scenarios** (`engine/scenarios.ts`): per conference, for its next week with open games, the shortest lists of results that put a team in or out. "Clinches with" / "Eliminated with" are proven (by the records, or by the exhaustive check); "Simulated: always ..." only held in every simulated season, and each result in such a list must be statistically needed (`EXPECTED_EXCEPTIONS`) or coincidences get listed.
+- **Exhaustive check** (`engine/exhaustive.ts`): tries every win/loss result of a conference's open games (2^n seasons, no ties). It starts with a run at 22 games or fewer, is offered behind a button up to 28 (`EXACT_AUTO_GAMES` / `EXACT_MAX_GAMES` in `SimulationContext`), and is out of reach before that (about 300,000 seasons a second per worker). It uses only tiebreaker steps that wins and losses settle (`Season.undecided`); a tie that would need strength of victory or points is followed every way it could fall, and a team counts as in or out only if every way agrees. Results are cached per set of game results, not per run.
+- **Probabilities** are shown with `formatProbability` (`lib/format.ts`): `<0.1%` / `>99.9%` when a value is not exactly 0 or 1 but rounds to it.
+- **Served under `/playoffs/`**: Vite `base` (`vite.config.ts`) and `assets.base_path` (`wrangler.jsonc`) must match. Worker route is `www.dougmason.tech/playoffs*`; `dougmason.tech` redirects to www via a dashboard Redirect Rule.
+- **Routing uses HashRouter**, so no rewrite rules are needed.
+- **localStorage is shared with the rest of www.dougmason.tech** (same origin); keep keys prefixed `nfl-monte-carlo:`.
+- **Team logos** load from `a.espncdn.com` at runtime.
 
 ## Code Style Conventions
 
-- **Python**: Black formatting, Google-style docstrings, Type hints.
 - **TypeScript/React**: Functional components, Hooks, Tailwind CSS classes.
-- **Import order**: Stdlib -> 3rd party -> Local.
+- **Python** (backend): Black, Google-style docstrings, type hints.

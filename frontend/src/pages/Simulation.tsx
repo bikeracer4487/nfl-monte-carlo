@@ -1,11 +1,13 @@
 import React from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { getScheduleStatus, type TeamSimulationStats } from '../lib/api';
-import { Play, Loader2, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import type { TeamSimulationStats } from '../lib/api';
+import { ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import clsx from 'clsx';
 import { useSimulation } from '../context/SimulationContext';
+import { formatProbability } from '../lib/format';
 import { useTeamMap, type TeamMap } from '../lib/teams';
-import { Banner, PageHeader, PrimaryButton, Segmented, TeamBadge } from '../components/ui';
+import { provenPrizes, type Proven, type ProvenPrizes } from '../engine/paths';
+import { PageHeader, Segmented, SettledSlab, TeamBadge } from '../components/ui';
+import { SimulationBanners, SimulationRunner } from '../components/SimulationRunner';
 
 type SortKey = 'team' | keyof Omit<TeamSimulationStats, 'seed_probabilities'>;
 type SortDirection = 'asc' | 'desc';
@@ -19,32 +21,22 @@ const GROUPINGS = ['conference', 'division'] as const;
 type Grouping = (typeof GROUPINGS)[number];
 
 export const Simulation = () => {
-  const [numSimulations, setNumSimulations] = React.useState(10000);
   const [sortConfig, setSortConfig] = React.useState<SortConfig>({
     key: 'playoff_probability',
     direction: 'desc'
   });
   const [grouping, setGrouping] = React.useState<Grouping>('conference');
 
-  const {
-    result,
-    jobData,
-    jobError,
-    isCancelling,
-    simulatedAt,
-    startSimulation,
-    cancelSimulation,
-  } = useSimulation();
-
+  const { result, exactChecks } = useSimulation();
   const { teamMap } = useTeamMap();
 
-  const { data: scheduleStatus } = useQuery({
-    queryKey: ['scheduleStatus'],
-    queryFn: getScheduleStatus,
-  });
-
-  const isJobActive = jobData?.status === 'pending' || jobData?.status === 'running';
-  const progressValue = jobData ? jobData.progress ?? 0 : 0;
+  /** What is certain for a team: from the records, or from the check of every remaining result. */
+  const provenOf = (teamId: string): ProvenPrizes | undefined => {
+    const path = result?.paths.teams[teamId];
+    if (!path) return undefined;
+    const conference = teamMap[teamId]?.conference;
+    return provenPrizes(path, teamId, exactChecks.find((c) => c.conference === conference)?.scenarios);
+  };
 
   const handleSort = (key: SortKey) => {
     setSortConfig(current => ({
@@ -89,127 +81,20 @@ export const Simulation = () => {
     [sortedData, teamMap, grouping]
   );
 
-  const isOutOfDate = React.useMemo(() => {
-    if (!result || !simulatedAt || !scheduleStatus?.last_updated) return false;
-    const lastUpdate = new Date(scheduleStatus.last_updated);
-    return lastUpdate > simulatedAt;
-  }, [result, simulatedAt, scheduleStatus]);
-
   return (
     <div className="p-8">
       <PageHeader title="Simulation" />
 
-      {scheduleStatus?.has_overrides && <Banner tone="info">Custom schedule overrides active</Banner>}
-
-      {isOutOfDate && (
-        <Banner tone="warn">Results out of date due to schedule changes. Run a new simulation.</Banner>
-      )}
-
-      <div className="mb-8 bg-panel p-5">
-        <div className="flex flex-wrap items-end gap-5">
-          <div className="max-w-xs flex-1">
-            <label htmlFor="num-simulations" className="mb-2 block text-xs font-medium text-mut">
-              Number of simulations
-            </label>
-            <select
-              id="num-simulations"
-              value={numSimulations}
-              onChange={(e) => setNumSimulations(Number(e.target.value))}
-              className="w-full border border-white/25 bg-navy-deep px-3 py-2 text-white focus:border-white"
-            >
-              <option value={1000}>1,000 (Fast)</option>
-              <option value={10000}>10,000 (Standard)</option>
-              <option value={100000}>100,000 (High Precision)</option>
-            </select>
-          </div>
-
-          <div className="flex items-center gap-4 pl-1">
-            <PrimaryButton
-              onClick={() => startSimulation(numSimulations)}
-              disabled={isJobActive}
-              className="min-w-[200px]"
-            >
-              {isJobActive ? (
-                <>
-                  <Loader2 className="animate-spin" size={20} />
-                  Simulating...
-                </>
-              ) : (
-                <>
-                  <Play size={20} />
-                  Run simulation
-                </>
-              )}
-            </PrimaryButton>
-            {isJobActive && (
-              <button
-                type="button"
-                onClick={() => cancelSimulation()}
-                disabled={isCancelling}
-                className="border border-white/25 px-4 py-2 font-medium text-white transition-colors hover:border-neg hover:text-neg disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {isCancelling ? 'Cancelling...' : 'Cancel'}
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {jobError && (
-        <div className="mb-6 border-l-4 border-neg bg-panel px-4 py-3 text-sm font-medium text-neg">
-          {jobError}
-        </div>
-      )}
-
-      {jobData && jobData.status !== 'completed' && (
-        <div className="mb-8 space-y-3 bg-panel p-5">
-          <div className="flex items-center gap-3">
-            {isJobActive ? <Loader2 className="animate-spin text-white" size={24} /> : null}
-            <div>
-              <h3 className="display text-xl">
-                {jobData.status === 'cancelled'
-                  ? 'Simulation cancelled'
-                  : jobData.status === 'error'
-                  ? 'Simulation failed'
-                  : 'Simulation in progress'}
-              </h3>
-              <p className="mt-1 text-sm text-mut">
-                {jobData.message ||
-                  `Status: ${jobData.status.charAt(0).toUpperCase()}${jobData.status.slice(1)}`}
-              </p>
-              {isJobActive && (
-                <p className="mt-1 text-xs text-mut">
-                  Running {jobData.num_simulations.toLocaleString()} simulations.{' '}
-                  {jobData.num_simulations >= 100000
-                    ? 'This may take a few minutes.'
-                    : 'This may take a few seconds.'}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {isJobActive && (
-            <div>
-              <div className="mb-2 flex items-center justify-between text-xs text-mut">
-                <span>Progress</span>
-                <span className="tabular-nums">{progressValue}%</span>
-              </div>
-              <div className="slant mx-1 h-2.5 overflow-hidden bg-white/15">
-                <div
-                  className="h-full bg-brand transition-all duration-300"
-                  style={{ width: `${progressValue}%` }}
-                />
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+      <SimulationBanners />
+      <SimulationRunner />
 
       {result && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-            <p className="text-sm text-mut">
-              Simulated {result.num_simulations.toLocaleString()} seasons in {result.execution_time.toFixed(2)}s
+            <p className="max-w-3xl text-sm text-mut">
+              Simulated {result.num_simulations.toLocaleString()} seasons in {result.execution_time.toFixed(2)}s.
+              Clinched, Eliminated and Out are certain, whatever the remaining games bring. A plain 100.0% or
+              0.0% is only what every simulated season gave.
             </p>
             <Segmented label="Group results by" options={GROUPINGS} value={grouping} onChange={setGrouping} />
           </div>
@@ -227,6 +112,7 @@ export const Simulation = () => {
                 name={group.name}
                 rows={group.rows}
                 teamMap={teamMap}
+                provenOf={provenOf}
                 sortConfig={sortConfig}
                 onSort={handleSort}
               />
@@ -246,12 +132,14 @@ const ResultsTable = ({
   name,
   rows,
   teamMap,
+  provenOf,
   sortConfig,
   onSort,
 }: {
   name: string;
   rows: [string, TeamSimulationStats][];
   teamMap: TeamMap;
+  provenOf: (teamId: string) => ProvenPrizes | undefined;
   sortConfig: SortConfig;
   onSort: (key: SortKey) => void;
 }) => (
@@ -281,6 +169,7 @@ const ResultsTable = ({
         <tbody>
           {rows.map(([teamId, stats]) => {
             const team = teamMap[teamId];
+            const proven = provenOf(teamId);
             return (
               <tr
                 key={teamId}
@@ -294,13 +183,13 @@ const ResultsTable = ({
                 </td>
                 <td className="display px-3 py-2 text-[21px]">{stats.average_wins.toFixed(1)}</td>
                 <td className="px-3 py-2">
-                  <ProbabilityBar value={stats.playoff_probability} />
+                  <ProbabilityBar value={stats.playoff_probability} proven={proven?.playoffs} outLabel="Eliminated" />
                 </td>
                 <td className="px-3 py-2">
-                  <ProbabilityBar value={stats.division_win_probability} />
+                  <ProbabilityBar value={stats.division_win_probability} proven={proven?.division} />
                 </td>
                 <td className="px-3 py-2">
-                  <ProbabilityBar value={stats.first_seed_probability} />
+                  <ProbabilityBar value={stats.first_seed_probability} proven={proven?.topSeed} />
                 </td>
               </tr>
             );
@@ -344,11 +233,33 @@ const SortHeader: React.FC<SortHeaderProps> = ({ label, sortKey, sortConfig, onS
   );
 };
 
-const ProbabilityBar = ({ value }: { value: number }) => (
-  <div className="flex items-center gap-2">
-    <div className="slant ml-1 h-2.5 min-w-[48px] flex-1 overflow-hidden bg-white/15">
-      <div className="h-full bg-brand" style={{ width: `${value * 100}%` }} />
+/**
+ * A probability as a bar and a number. Once the outcome is certain it shows a
+ * slab instead, so a proven result reads differently from a 100.0% or 0.0%
+ * that is only what the simulated seasons happened to give.
+ */
+const ProbabilityBar = ({
+  value,
+  proven,
+  outLabel = 'Out',
+}: {
+  value: number;
+  proven?: Proven;
+  outLabel?: string;
+}) =>
+  proven ? (
+    <div className="flex pl-1">
+      <SettledSlab
+        outcome={proven}
+        label={proven === 'clinched' ? 'Clinched' : outLabel}
+        className="flex-1"
+      />
     </div>
-    <span className="w-[52px] text-right font-semibold">{(value * 100).toFixed(1)}%</span>
-  </div>
-);
+  ) : (
+    <div className="flex items-center gap-2">
+      <div className="slant ml-1 h-2.5 min-w-[48px] flex-1 overflow-hidden bg-white/15">
+        <div className="h-full bg-brand" style={{ width: `${value * 100}%` }} />
+      </div>
+      <span className="w-[52px] text-right font-semibold">{formatProbability(value)}</span>
+    </div>
+  );

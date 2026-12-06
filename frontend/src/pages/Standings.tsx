@@ -122,7 +122,7 @@ export const Standings = () => {
 
   if (isLoadingStandings || isLoadingTeams) return <PageMessage>Loading standings...</PageMessage>;
   if (standingsError) {
-    return <PageMessage tone="error">Couldn't load standings. Is the backend running?</PageMessage>;
+    return <PageMessage tone="error">Couldn't load standings. Try reloading the page.</PageMessage>;
   }
 
   return (

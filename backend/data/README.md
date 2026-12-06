@@ -1,6 +1,6 @@
 # Data Cache Directory
 
-This directory stores cached ESPN data to minimize API calls and enable offline use. It is the cache the desktop app uses in development.
+This directory stores cached ESPN data to minimize API calls and enable offline use. It was the cache for the Python backend, which the web app no longer uses.
 
 ## Cache Files
 

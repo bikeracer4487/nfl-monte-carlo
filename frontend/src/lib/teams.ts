@@ -36,7 +36,7 @@ export const logoOnDark = (url: string): string => url.replace('/teamlogos/nfl/5
 
 /** The scores a game currently counts as: a what-if override wins over the real result. */
 export const effectiveScore = (game: Game): { home?: number; away?: number } => {
-  // Same rule as the backend: an override only counts when it has both scores.
+  // Same rule as the simulation engine: an override only counts when it has both scores.
   if (game.is_overridden && game.override_home_score != null && game.override_away_score != null) {
     return { home: game.override_home_score, away: game.override_away_score };
   }
