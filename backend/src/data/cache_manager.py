@@ -221,6 +221,33 @@ class CacheManager:
         self.logger.info(f"Loaded {len(overrides)} overrides")
         return overrides
 
+    def load_schedule_with_overrides(
+        self, season: int = CURRENT_SEASON
+    ) -> Optional[list[Game]]:
+        """
+        Load the cached schedule with the user's saved what-if results applied.
+
+        Args:
+            season: Season year
+
+        Returns:
+            List of Game objects or None if the schedule cache is invalid/missing
+        """
+        games = self.load_schedule(season)
+        if not games:
+            return games
+
+        game_map = {game.id: game for game in games}
+        for game_id, override in self.load_overrides().items():
+            game = game_map.get(game_id)
+            if game is None:
+                continue
+            game.is_overridden = True
+            game.override_home_score = override.get("home_score")
+            game.override_away_score = override.get("away_score")
+
+        return games
+
     def clear_overrides(self) -> None:
         """Clear user overrides."""
         if self.overrides_cache.exists():
@@ -383,6 +410,11 @@ class CacheManager:
             "is_overridden": game.is_overridden,
             "override_home_score": game.override_home_score,
             "override_away_score": game.override_away_score,
+            "home_spread": game.home_spread,
+            "spread_provider": game.spread_provider,
+            "spread_updated": game.spread_updated.isoformat()
+            if game.spread_updated
+            else None,
             "last_updated": game.last_updated.isoformat()
             if game.last_updated
             else None,
@@ -403,6 +435,11 @@ class CacheManager:
             is_overridden=data.get("is_overridden", False),
             override_home_score=data.get("override_home_score"),
             override_away_score=data.get("override_away_score"),
+            home_spread=data.get("home_spread"),
+            spread_provider=data.get("spread_provider"),
+            spread_updated=datetime.fromisoformat(data["spread_updated"])
+            if data.get("spread_updated")
+            else None,
             last_updated=datetime.fromisoformat(data["last_updated"])
             if data.get("last_updated")
             else None,

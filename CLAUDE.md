@@ -32,6 +32,11 @@ pytest -m "not api" --no-cov     # Offline tests only
 pytest tests/test_tiebreakers.py --no-cov   # Single file
 pytest                           # With coverage; exits non-zero even when all tests pass (72% < 80% gate)
 
+# Refresh scores and point spreads (from repo root; safe to run while the app is open)
+python scripts/update_scores.py              # new finals from ESPN -> backend/data, then reloads a running backend
+python scripts/update_scores.py --all-weeks  # also re-check finished weeks for corrected scores
+python scripts/update_odds.py                # spreads for unplayed games; drops the spread from games now final
+
 # Code quality (from repo root)
 black backend/src/ backend/tests/     # Format code
 flake8 backend/src/ backend/tests/    # Lint
@@ -64,6 +69,7 @@ cd frontend && npm run electron:build  # bundles ../dist/nfl_api_server*
 2. **Data Load**: React queries Backend API (`GET /status`, `GET /teams`, `GET /schedule`).
 3. **Simulation**: UI starts a job via POST `/simulation-jobs`, polls GET `/simulation-jobs/{id}` for progress, cancels via DELETE (`api/simulation_jobs.py`). One job at a time (409 otherwise). POST `/simulate` is the older synchronous path.
 4. **Updates**: User edits schedule -> POST `/override` -> Backend updates cache.
+5. **Score and odds refresh**: `scripts/update_scores.py` and `scripts/update_odds.py` rewrite the schedule cache -> POST `/schedule/reload` -> Backend re-reads it with overrides applied (`CacheManager.load_schedule_with_overrides`).
 
 ## Critical Design Patterns
 
@@ -91,7 +97,8 @@ user_overrides.json      # User's "what if" scenarios
 - **Port 8000 is hardcoded** in `frontend/src/lib/api.ts`. The backend honors `PORT`, the frontend doesn't. A leftover backend process on 8000 makes the new one fail to bind.
 - **Electron install fails silently on Node 26**: its postinstall unzips with `extract-zip`, which exits partway with code 0, so `npm start` dies with "Electron failed to install correctly". Fix: `ditto -x -k ~/Library/Caches/electron/*/electron-v<version>-darwin-arm64.zip frontend/node_modules/electron/dist`, then write `Electron.app/Contents/MacOS/Electron` (no newline) to `frontend/node_modules/electron/path.txt`. Or install under Node 22/24.
 - **Venv location**: Electron dev mode looks for `venv/` or `.venv/` at the repo root, else falls back to system `python3`.
-- **No schedule refresh**: the server fetches from ESPN only when the cache file is missing. Delete `backend/data/schedule_2026.json` and restart to pull new results.
+- **The app never refreshes scores itself**: the server fetches from ESPN only when the cache file is missing. `scripts/update_scores.py` merges new finals into `backend/data/schedule_2026.json` (it never deletes games or touches overrides) and POSTs `/schedule/reload` so a running backend re-reads the file. It does not update the tracked root `data/` snapshot unless run with `--cache-dir data`.
+- **Point spreads live on the game**: `Game.home_spread` is the home team's line (`-3.5` = home favored by 3.5), parsed from the same ESPN scoreboard call as scores (`odds[0].spread`, DraftKings). ESPN lists lines only for the next week or two and drops them once a game is final. `scripts/update_odds.py` (`ScheduleLoader.refresh_odds`) saves them and clears the spread from final games; it never records scores, and `update_scores.py` never touches spreads. The Schedule page shows the spread as an outlined tag until the game is final. The simulation ignores spreads (still 50/50).
 - **Season is one constant**: `CURRENT_SEASON` in `backend/src/data/models.py` (2026). It is the default arg everywhere and names the cache file; there is no env setting. After changing it, also replace the root `data/schedule_<year>.json` snapshot.
 - **Frontend theme ("Primetime")**: colors and fonts are Tailwind v4 `@theme` tokens in `frontend/src/index.css` (no `tailwind.config.js` values are used). Shared pieces live in `frontend/src/components/ui.tsx`; fonts are bundled via `@fontsource`, not loaded from the web.
 - **`backend/api.spec` must keep `console=True`**: Electron reads the backend's stdout through pipes, and a windowed PyInstaller build has no stdout. `*.spec` is gitignored except this file.

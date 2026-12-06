@@ -67,6 +67,11 @@ class Game:
     override_home_score: Optional[int] = None
     override_away_score: Optional[int] = None
 
+    # Point spread, kept only until the game is final
+    home_spread: Optional[float] = None  # Home team's line: -3.5 = home favored by 3.5
+    spread_provider: Optional[str] = None  # Sportsbook the line came from
+    spread_updated: Optional[datetime] = None  # When the line was last checked
+
     # Metadata
     last_updated: Optional[datetime] = None
 

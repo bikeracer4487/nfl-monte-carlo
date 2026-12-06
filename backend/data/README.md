@@ -5,9 +5,9 @@ This directory stores cached ESPN data to minimize API calls and enable offline 
 ## Cache Files
 
 ### schedule_2026.json
-- **Purpose**: Complete 2026-27 NFL regular season schedule (272 games), including scores of completed games
+- **Purpose**: Complete 2026-27 NFL regular season schedule (272 games), including scores of completed games and the point spread of upcoming ones
 - **Source**: ESPN API
-- **Update Frequency**: Fetched by the app only when this file is missing
+- **Update Frequency**: Fetched by the app only when this file is missing; brought up to date by `scripts/update_scores.py` (scores) and `scripts/update_odds.py` (point spreads)
 
 ### teams.json
 - **Purpose**: NFL team information (names, divisions, conferences, logos)
@@ -40,28 +40,38 @@ The cache directory is set by the `CACHE_DIRECTORY` environment variable and def
 
 ## Refreshing Data
 
-The app loads the cache at startup and has no refresh button. To pull newer results, delete the schedule file and restart the app:
+The app loads the cache at startup and has no refresh button. To pull the latest official scores, run the update script from the project root with the virtualenv active:
+
+```bash
+python scripts/update_scores.py
+```
+
+It checks the weeks that still have unfinished games, saves new final scores into `schedule_2026.json`, and tells a running app to reload, so no restart is needed. Your overrides are left alone. Options:
+
+- `--all-weeks`: also re-check finished weeks, to pick up corrected scores
+- `--cache-dir <dir>`: update a different cache directory (for example the root `data/` snapshot)
+- `--port <n>`: port of the running backend to notify (default 8000)
+- `--no-reload`: only update the file
+
+### Point spreads
+
+To pull the latest point spreads, run:
+
+```bash
+python scripts/update_odds.py
+```
+
+It saves the spread ESPN lists (DraftKings' line) for each unplayed game, removes the spread from every game that is now final, and tells a running app to reload. ESPN only lists lines for the next week or two, so later weeks have none. The script never records scores; if games have finished since the last score update, it says so and you run `update_scores.py` as well. It takes the same `--cache-dir`, `--port` and `--no-reload` options.
+
+Each game stores the line as `home_spread`, the home team's number: `-3.5` means the home team is favored by 3.5, `2.5` means the away team is favored by 2.5.
+
+### Starting over
+
+To rebuild the schedule from scratch instead, delete the file and run the script (or restart the app):
 
 ```bash
 # From backend/
 rm data/schedule_2026.json
-```
-
-Or force a refresh from Python, then restart the app:
-
-```python
-# Run from backend/
-from pathlib import Path
-
-from src.data.cache_manager import CacheManager
-from src.data.espn_api import ESPNAPIClient
-from src.data.schedule_loader import ScheduleLoader
-
-espn = ESPNAPIClient("https://site.api.espn.com/apis/site/v2", "https://sports.core.api.espn.com/v2")
-cache = CacheManager(Path("data"))
-loader = ScheduleLoader(espn, cache)
-
-schedule = loader.load_schedule(force_refresh=True)
 ```
 
 ## Manual Cache Management

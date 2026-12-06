@@ -35,6 +35,12 @@ export interface Game {
   override_away_moneyline?: number;
   last_updated?: string;
   odds_source?: string;
+  /** Home team's point spread: -3.5 means the home team is favored by 3.5. */
+  home_spread?: number | null;
+  /** Sportsbook the spread came from. */
+  spread_provider?: string | null;
+  /** When the spread was last checked. */
+  spread_updated?: string | null;
 }
 
 export interface Standing {

@@ -189,3 +189,86 @@ class TestCacheManager:
         """Test clear_cache() raises error for invalid type."""
         with pytest.raises(ValueError, match="Invalid cache type"):
             cache_manager.clear_cache("invalid_type")
+
+    # Tests for load_schedule_with_overrides()
+
+    def test_load_schedule_with_overrides_applies_saved_what_ifs(
+        self, cache_manager, sample_game
+    ):
+        """A saved override shows up on its game after loading from disk."""
+        cache_manager.save_schedule([sample_game], season=2025)
+        cache_manager.save_overrides(
+            {sample_game.id: {"home_score": 31, "away_score": 10}}
+        )
+
+        games = cache_manager.load_schedule_with_overrides(season=2025)
+
+        assert len(games) == 1
+        assert games[0].is_overridden is True
+        assert games[0].get_effective_scores() == (31, 10)
+
+    def test_load_schedule_with_overrides_leaves_other_games_alone(
+        self, cache_manager, sample_game, sample_completed_game
+    ):
+        """Only the game named by an override changes."""
+        cache_manager.save_schedule([sample_game, sample_completed_game], season=2025)
+        cache_manager.save_overrides(
+            {sample_game.id: {"home_score": 31, "away_score": 10}}
+        )
+
+        games = cache_manager.load_schedule_with_overrides(season=2025)
+
+        untouched = next(g for g in games if g.id == sample_completed_game.id)
+        assert untouched.is_overridden is False
+        assert untouched.get_effective_scores() == (24, 17)
+
+    def test_load_schedule_with_overrides_ignores_overrides_for_unknown_games(
+        self, cache_manager, sample_game
+    ):
+        """An override for a game that is not in the schedule is skipped."""
+        cache_manager.save_schedule([sample_game], season=2025)
+        cache_manager.save_overrides({"999": {"home_score": 3, "away_score": 0}})
+
+        games = cache_manager.load_schedule_with_overrides(season=2025)
+
+        assert [g.is_overridden for g in games] == [False]
+
+    def test_load_schedule_with_overrides_returns_none_without_a_schedule(
+        self, cache_manager
+    ):
+        """No schedule file means nothing to load."""
+        assert cache_manager.load_schedule_with_overrides(season=2025) is None
+
+    # Tests for the point spread stored on a game
+
+    def test_a_games_spread_survives_a_save_and_load(self, cache_manager, sample_game):
+        """The line, its sportsbook and when it was checked are all kept."""
+        checked = datetime(2026, 12, 1, 15, 50)
+        sample_game.home_spread = -3.5
+        sample_game.spread_provider = "DraftKings"
+        sample_game.spread_updated = checked
+        cache_manager.save_schedule([sample_game], season=2025)
+
+        loaded = cache_manager.load_schedule(2025)[0]
+
+        assert loaded.home_spread == -3.5
+        assert loaded.spread_provider == "DraftKings"
+        assert loaded.spread_updated == checked
+
+    def test_a_schedule_saved_before_spreads_existed_still_loads(
+        self, cache_manager, sample_game
+    ):
+        """Cache files written by older versions have no spread keys at all."""
+        old_format = cache_manager._serialize_game(sample_game)
+        for key in ("home_spread", "spread_provider", "spread_updated"):
+            old_format.pop(key, None)
+        cache_manager._write_json(
+            cache_manager.cache_dir / "schedule_2025.json",
+            {"season": 2025, "games": [old_format]},
+        )
+
+        loaded = cache_manager.load_schedule(2025)[0]
+
+        assert loaded.id == sample_game.id
+        assert loaded.home_spread is None
+        assert loaded.spread_updated is None

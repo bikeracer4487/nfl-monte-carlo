@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, ChevronLeft, ChevronRight, RotateCcw, Save, Trash2 } from 'lucide-react';
 import clsx from 'clsx';
 import { setOverride, resetOverrides, getScheduleStatus, type Game, type Team } from '../lib/api';
-import { currentWeek, effectiveScore, useSeasonSchedule, useTeamMap, type TeamMap } from '../lib/teams';
+import { currentWeek, effectiveScore, spreadLabel, useSeasonSchedule, useTeamMap, type TeamMap } from '../lib/teams';
 import { PageHeader, PageMessage, Tag, TeamBadge } from '../components/ui';
 
 const WEEKS = Array.from({ length: 18 }, (_, i) => i + 1);
@@ -168,6 +168,20 @@ const ScoreRow = ({
   </div>
 );
 
+/** Where a game's spread came from and when it was last checked, for the tag's tooltip. */
+const spreadSource = (game: Game): string => {
+  const book = game.spread_provider ? `${game.spread_provider} line` : 'Point spread';
+  if (!game.spread_updated) return book;
+  const checked = new Date(game.spread_updated).toLocaleString(undefined, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+  return `${book}, checked ${checked}`;
+};
+
 const GameCard = ({ game, teamMap, onSave, onClear }: { game: Game; teamMap: TeamMap; onSave: (h: string, a: string) => void; onClear: () => void }) => {
   const { home, away } = effectiveScore(game);
   const [homeScore, setHomeScore] = useState(home?.toString() ?? '');
@@ -179,6 +193,7 @@ const GameCard = ({ game, teamMap, onSave, onClear }: { game: Game; teamMap: Tea
   const kickoff = new Date(game.date);
   const homeLost = home !== undefined && away !== undefined && home < away;
   const awayLost = home !== undefined && away !== undefined && away < home;
+  const spread = spreadLabel(game, teamMap);
 
   return (
     <div className={clsx('flex flex-col gap-3 bg-panel p-4', isEdited && 'shadow-[inset_0_0_0_2px_#ffffff]')}>
@@ -190,6 +205,11 @@ const GameCard = ({ game, teamMap, onSave, onClear }: { game: Game; teamMap: Tea
         </span>
         <span className="flex items-center gap-2 pr-1">
           {isEdited && <Tag tone="light">Override</Tag>}
+          {spread && (
+            <Tag tone="outline" title={spreadSource(game)}>
+              {spread}
+            </Tag>
+          )}
           {game.is_completed && <Tag>Final</Tag>}
         </span>
       </div>

@@ -101,11 +101,22 @@ export const Banner = ({ tone, children }: { tone: 'info' | 'warn'; children: Re
 };
 
 /** Small leaning label, such as "Final" on a game. */
-export const Tag = ({ tone = 'brand', children }: { tone?: 'brand' | 'light'; children: ReactNode }) => (
+export const Tag = ({
+  tone = 'brand',
+  title,
+  children,
+}: {
+  tone?: 'brand' | 'light' | 'outline';
+  title?: string;
+  children: ReactNode;
+}) => (
   <span
+    title={title}
     className={clsx(
       'slant display px-2.5 py-1 text-[13px] tracking-wider',
-      tone === 'brand' ? 'bg-brand text-white' : 'bg-white text-navy'
+      tone === 'brand' && 'bg-brand text-white',
+      tone === 'light' && 'bg-white text-navy',
+      tone === 'outline' && 'text-white shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.75)]'
     )}
   >
     {children}

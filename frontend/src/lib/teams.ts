@@ -46,6 +46,15 @@ export const effectiveScore = (game: Game): { home?: number; away?: number } => 
   return {};
 };
 
+/** The favorite and its line, such as "TB −3.5". Null when a game has no spread to show. */
+export const spreadLabel = (game: Game, teamMap: TeamMap): string | null => {
+  // A line only means something until the game is played.
+  if (game.is_completed || game.home_spread == null) return null;
+  if (game.home_spread === 0) return "Pick'em";
+  const favorite = teamMap[game.home_spread < 0 ? game.home_team_id : game.away_team_id];
+  return favorite ? `${favorite.abbreviation} \u2212${Math.abs(game.home_spread)}` : null;
+};
+
 /** The week being played now: the first week that still has a game to play. */
 export const currentWeek = (games: Game[] | undefined): number | null => {
   if (!games?.length) return null;

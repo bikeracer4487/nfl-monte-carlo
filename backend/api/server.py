@@ -54,28 +54,16 @@ async def lifespan(app: FastAPI):
             logger.error(f"Failed to load teams: {e}")
             state.teams = []
 
-    # Load schedule
-    state.games = state.cache_manager.load_schedule()
+    # Load schedule, with the user's saved what-if results applied
+    state.games = state.cache_manager.load_schedule_with_overrides()
     if not state.games:
         try:
             state.games = state.espn_client.fetch_schedule()
             state.cache_manager.save_schedule(state.games)
+            state.games = state.cache_manager.load_schedule_with_overrides() or []
         except Exception as e:
             logger.error(f"Failed to load schedule: {e}")
             state.games = []
-            
-    # Load overrides
-    overrides = state.cache_manager.load_overrides()
-    if overrides:
-        # Apply overrides to games
-        game_map = {g.id: g for g in state.games}
-        for game_id, override_data in overrides.items():
-            if game_id in game_map:
-                game = game_map[game_id]
-                game.is_overridden = True
-                game.override_home_score = override_data.get("home_score")
-                game.override_away_score = override_data.get("away_score")
-                # Add other override fields as needed
 
     logger.info(f"Loaded {len(state.teams)} teams and {len(state.games)} games")
     yield
@@ -164,6 +152,20 @@ async def get_schedule_status():
         "has_overrides": bool(overrides),
         "last_updated": last_updated.isoformat() if last_updated else None,
         "season": state.games[0].season if state.games else CURRENT_SEASON,
+    }
+
+@app.post("/schedule/reload")
+async def reload_schedule():
+    """Re-read the schedule cache from disk, after a script has updated it."""
+    games = state.cache_manager.load_schedule_with_overrides()
+    if not games:
+        raise HTTPException(status_code=500, detail="No cached schedule to reload")
+
+    state.games = games
+    return {
+        "status": "success",
+        "games_loaded": len(games),
+        "games_final": sum(1 for g in games if g.is_completed),
     }
 
 class SimulateRequest(BaseModel):

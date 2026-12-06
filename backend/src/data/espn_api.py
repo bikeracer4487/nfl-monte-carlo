@@ -146,34 +146,44 @@ class ESPNAPIClient:
         # Fetch each week of the regular season (weeks 1-18)
         for week in range(1, 19):
             try:
-                url = f"{self.base_url}/sports/football/nfl/scoreboard"
-                params = {
-                    "limit": 100,
-                    "dates": season,
-                    "seasontype": 2,  # Regular season
-                    "week": week
-                }
-
-                response_data = self._make_request(url, params)
-                events = response_data.get("events", [])
-
-                for event in events:
-                    try:
-                        game = self._parse_scoreboard_game(event, expected_week=week)
-                        if game:
-                            all_games.append(game)
-                    except Exception as e:
-                        self.logger.warning(
-                            f"Failed to parse game in week {week}: {e}"
-                        )
-                        continue
-
+                all_games.extend(self.fetch_week(week, season))
             except Exception as e:
                 self.logger.warning(f"Failed to fetch week {week}: {e}")
                 continue
 
         self.logger.info(f"Successfully fetched {len(all_games)} games")
         return all_games
+
+    def fetch_week(self, week: int, season: int = CURRENT_SEASON) -> list[Game]:
+        """
+        Fetch one week of the regular season, with scores for finished games.
+
+        Args:
+            week: Week number (1-18)
+            season: Season year (default: CURRENT_SEASON)
+
+        Returns:
+            List of Game objects for that week
+
+        Raises:
+            ESPNAPIError: If the request fails
+        """
+        url = f"{self.base_url}/sports/football/nfl/scoreboard"
+        params = {
+            "limit": 100,
+            "dates": season,
+            "seasontype": 2,  # Regular season
+            "week": week,
+        }
+
+        response_data = self._make_request(url, params)
+
+        games = []
+        for event in response_data.get("events", []):
+            game = self._parse_scoreboard_game(event, expected_week=week)
+            if game:
+                games.append(game)
+        return games
 
     def fetch_scoreboard(self, week: Optional[int] = None) -> list[Game]:
         """
@@ -386,11 +396,44 @@ class ESPNAPIClient:
                 last_updated=datetime.now(),
             )
 
+            home_spread, provider = self._parse_spread(competition)
+            if home_spread is not None:
+                game.home_spread = home_spread
+                game.spread_provider = provider
+                game.spread_updated = datetime.now()
+
             return game
 
         except Exception as e:
             self.logger.warning(f"Failed to parse scoreboard game: {e}")
             return None
+
+    @staticmethod
+    def _parse_spread(competition: dict) -> tuple[Optional[float], Optional[str]]:
+        """
+        Read the point spread ESPN lists for a game.
+
+        ESPN's "spread" is the home team's line (negative when the home team
+        is favored). It is only present for the next week or two, and is
+        dropped once a game is final.
+
+        Args:
+            competition: Competition dictionary from a scoreboard event
+
+        Returns:
+            Tuple of (home team's line, sportsbook name), or (None, None) when
+            ESPN lists no usable line
+        """
+        odds = competition.get("odds") or []
+        if not odds or not isinstance(odds[0], dict):
+            return (None, None)
+
+        try:
+            home_spread = float(odds[0]["spread"])
+        except (KeyError, TypeError, ValueError):
+            return (None, None)
+
+        return (home_spread, (odds[0].get("provider") or {}).get("name"))
 
     def _make_request(
         self, url: str, params: Optional[dict] = None, timeout: int = 10
